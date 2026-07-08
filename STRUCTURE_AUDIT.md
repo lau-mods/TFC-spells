@@ -208,6 +208,8 @@ template 経由では捕まらない配置経路として記録・保護して�
 - `minecraft:basalt`, `minecraft:polished_basalt`, `minecraft:smooth_basalt`: vanilla のまま残す。
 - `minecraft:campfire`, `minecraft:soul_campfire`: Iron's Spells の構造表現として
   vanilla のまま残す。
+- `minecraft:amethyst_block`, `minecraft:budding_amethyst`, `minecraft:amethyst_cluster`,
+  amethyst bud family: Iron's Spells の魔法的な装飾表現として vanilla のまま残す。
 - `minecraft:barrel`: TFC barrel は processing block entity で、vanilla barrel loot を
   そのまま維持できない。
 - `minecraft:decorated_pot`: sherd/item/loot NBT を持つため、TFC vessel へ単純置換しない。

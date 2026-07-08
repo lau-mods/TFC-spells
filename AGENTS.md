@@ -143,6 +143,8 @@ Iron's Spells 本体には `ancient_battleground` と `citadel` も存在する�
 - vanilla `bookshelf` は Iron's Spells の構造表現として意図的に残す。
 - vanilla `basalt` / `polished_basalt` / `smooth_basalt` は意図的に残す。
 - vanilla `campfire` / `soul_campfire` は Iron's Spells の構造表現として意図的に残す。
+- vanilla `amethyst_block` / `budding_amethyst` / `amethyst_cluster` / amethyst bud family は
+  Iron's Spells の魔法的な装飾表現として意図的に残す。
 - vanilla `barrel` は意図的に置換しない。TFC barrel は処理用 block entity で、
   Iron's Spells の barrel loot table を素朴に維持できないため。
 - `chest`, `trapped_chest`, `lectern`, `crafting_table`, `fletching_table` は TFC wood
