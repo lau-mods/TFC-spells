@@ -191,27 +191,143 @@ public final class TfcBlockReplacementProcessor extends StructureProcessor {
             woodCache.put(cacheKey, woodHint);
         }
 
+        CompoundTag outNbt = replaceVanillaBlockInFinalState(
+                level,
+                offset,
+                rawBlockInfo.pos(),
+                processedBlockInfo.pos(),
+                processedBlockInfo.nbt(),
+                rock,
+                soil,
+                woodHint,
+                scope,
+                settings,
+                template);
+
         @Nullable ResourceLocation outId =
                 mapVanillaToTfc(path, rock, soil, woodHint, scope);
         if (outId == null) {
+            if (outNbt != processedBlockInfo.nbt()) {
+                return new StructureTemplate.StructureBlockInfo(processedBlockInfo.pos(), in, outNbt);
+            }
             return processedBlockInfo;
         }
 
         Block outBlock = BuiltInRegistries.BLOCK.getOptional(outId).orElse(null);
         if (outBlock == null || outBlock == Blocks.AIR) {
+            if (outNbt != processedBlockInfo.nbt()) {
+                return new StructureTemplate.StructureBlockInfo(processedBlockInfo.pos(), in, outNbt);
+            }
             return processedBlockInfo;
         }
 
         BlockState out = copyPropertiesByName(in, outBlock.defaultBlockState());
 
-        CompoundTag outNbt = processedBlockInfo.nbt();
         if (TFC_FIREPIT.equals(outId)) {
             out = applyFirepitAxisFromFacing(in, out);
-            // Furnace/campfire block entity tags don't make sense on a firepit and can cause odd behavior.
+            // Furnace-like block entity tags don't make sense on a firepit and can cause odd behavior.
             outNbt = null;
         }
 
+        out = stabilizeUnsupportedTfcRock(
+                level, offset, rawBlockInfo.pos(), processedBlockInfo.pos(), out, rock, settings, template);
+
         return new StructureTemplate.StructureBlockInfo(processedBlockInfo.pos(), out, outNbt);
+    }
+
+    public static BlockState replaceGeneratedBlock(LevelReader level, BlockPos pos, BlockState state, String source) {
+        return replaceGeneratedBlock(level, generatedFallbackCachePos(pos), pos, state, source);
+    }
+
+    public static BlockState replaceGeneratedBlock(
+            LevelReader level, BlockPos cachePos, BlockPos blockPos, BlockState state, String source) {
+        ServerLevel serverLevel = resolveServerLevel(level);
+        ReplacementScope scope = ReplacementScope.FULL;
+        if (serverLevel != null && serverLevel.dimension() != Level.OVERWORLD) {
+            scope = ReplacementScope.UTILITY_ONLY;
+        }
+
+        if (state.isAir()) {
+            return state;
+        }
+
+        ResourceLocation inId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        if (!NS_MINECRAFT.equals(inId.getNamespace())) {
+            return state;
+        }
+
+        String path = inId.getPath();
+        if (shouldSkipReplacement(path)) {
+            return state;
+        }
+        if (path.startsWith("infested_")) {
+            path = path.substring("infested_".length());
+        }
+
+        if ("tall_seagrass".equals(path)
+                && state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)
+                && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) {
+            return Blocks.WATER.defaultBlockState();
+        }
+
+        long cacheKey = cachePos.asLong();
+        String rock = DEFAULT_ROCK_OVERWORLD;
+        String soil = DEFAULT_SOIL;
+        if (scope == ReplacementScope.FULL) {
+            String defaultRock = defaultRockFor(serverLevel);
+
+            Long2ObjectOpenHashMap<String> rockCache = ROCK_CACHE.get();
+            if (rockCache.size() > 2048) {
+                rockCache.clear();
+            }
+            String cachedRock = rockCache.get(cacheKey);
+            if (cachedRock == null) {
+                cachedRock = findRockNameBelow(level, cachePos);
+                if (cachedRock == null) {
+                    cachedRock = defaultRock;
+                }
+                rockCache.put(cacheKey, cachedRock);
+            }
+            rock = cachedRock;
+
+            Long2ObjectOpenHashMap<String> soilCache = SOIL_CACHE.get();
+            if (soilCache.size() > 2048) {
+                soilCache.clear();
+            }
+            String cachedSoil = soilCache.get(cacheKey);
+            if (cachedSoil == null) {
+                cachedSoil = findSoilNameBelow(level, cachePos);
+                if (cachedSoil == null) {
+                    cachedSoil = DEFAULT_SOIL;
+                }
+                soilCache.put(cacheKey, cachedSoil);
+            }
+            soil = cachedSoil;
+        }
+
+        @Nullable String detectedWood = detectVanillaWoodType(path);
+        String woodHint = detectedWood != null ? detectedWood : DEFAULT_WOOD;
+
+        @Nullable ResourceLocation outId = mapVanillaToTfc(path, rock, soil, woodHint, scope);
+        if (outId == null) {
+            return state;
+        }
+
+        Block outBlock = BuiltInRegistries.BLOCK.getOptional(outId).orElse(null);
+        if (outBlock == null || outBlock == Blocks.AIR) {
+            return state;
+        }
+
+        BlockState out = copyPropertiesByName(state, outBlock.defaultBlockState());
+        if (TFC_FIREPIT.equals(outId)) {
+            return applyFirepitAxisFromFacing(state, out);
+        }
+
+        return stabilizeUnsupportedTfcRock(level, blockPos, out, rock);
+    }
+
+    private static BlockPos generatedFallbackCachePos(BlockPos blockPos) {
+        return new BlockPos(blockPos.getX() & ~15, blockPos.getY() & ~15, blockPos.getZ() & ~15);
     }
 
     @Override
@@ -319,8 +435,9 @@ public final class TfcBlockReplacementProcessor extends StructureProcessor {
     }
 
     private static boolean shouldSkipReplacement(String vanillaPath) {
-        // Per request: don't attempt to remap blackstone/deepslate families.
-        return vanillaPath.contains("blackstone") || vanillaPath.contains("deepslate");
+        // Per request: don't attempt to remap blackstone/deepslate building families.
+        // Deepslate ores are still ores, and TFC has rock-dependent replacements for them.
+        return vanillaPath.contains("blackstone") || (vanillaPath.contains("deepslate") && !vanillaPath.endsWith("_ore"));
     }
 
     private static @Nullable ResourceLocation mapVanillaToTfc(
@@ -334,11 +451,16 @@ public final class TfcBlockReplacementProcessor extends StructureProcessor {
             return beneath;
         }
 
-        // Always replace vanilla fire/cooking blocks, even in UTILITY_ONLY scope.
+        // Always replace vanilla furnace-like blocks, even in UTILITY_ONLY scope.
         // We only target decorative equivalents here and intentionally drop vanilla furnace-like NBT.
         @Nullable ResourceLocation firepit = mapFirepit(vanillaPath);
         if (firepit != null) {
             return firepit;
+        }
+
+        @Nullable ResourceLocation ore = mapOre(vanillaPath, rock);
+        if (ore != null) {
+            return ore;
         }
 
         if (scope == ReplacementScope.UTILITY_ONLY) {
@@ -402,7 +524,7 @@ public final class TfcBlockReplacementProcessor extends StructureProcessor {
 
     private static @Nullable ResourceLocation mapFirepit(String vanillaPath) {
         return switch (vanillaPath) {
-            case "furnace", "campfire", "soul_campfire" -> TFC_FIREPIT;
+            case "furnace", "blast_furnace" -> TFC_FIREPIT;
             default -> null;
         };
     }
@@ -451,8 +573,6 @@ public final class TfcBlockReplacementProcessor extends StructureProcessor {
                 return tfcWood("wood/trapped_chest/", woodHint);
             // Notably absent: barrels. TFC barrels are processing block entities (not vanilla barrels) and Iron's
             // structures use barrel loot tables; a naive swap would likely lose loot or change behavior.
-            // case "bookshelf":
-            //     return tfcWood("wood/bookshelf/", woodHint);
             case "lectern":
                 return tfcWood("wood/lectern/", woodHint);
             case "crafting_table":
@@ -688,6 +808,48 @@ public final class TfcBlockReplacementProcessor extends StructureProcessor {
         return null;
     }
 
+    private static @Nullable ResourceLocation mapOre(String vanillaPath, String rock) {
+        return switch (vanillaPath) {
+            case "coal_ore", "deepslate_coal_ore" -> firstExistingTfcBlock("lignite", "bituminous_coal");
+            case "iron_ore", "deepslate_iron_ore" ->
+                    firstExistingTfcOre(rock, "normal_hematite", "normal_magnetite", "normal_limonite");
+            case "copper_ore", "deepslate_copper_ore" -> firstExistingTfcOre(rock, "normal_native_copper");
+            case "gold_ore", "deepslate_gold_ore" -> firstExistingTfcOre(rock, "normal_native_gold");
+            case "nether_gold_ore" -> firstExistingTfcOre(rock, "normal_native_gold");
+            case "lapis_ore", "deepslate_lapis_ore" -> firstExistingTfcOre(rock, "lapis_lazuli");
+            case "diamond_ore", "deepslate_diamond_ore" -> firstExistingTfcOre(rock, "diamond");
+            case "emerald_ore", "deepslate_emerald_ore" -> firstExistingTfcOre(rock, "emerald");
+            case "redstone_ore", "deepslate_redstone_ore" -> firstExistingTfcOre(rock, "cinnabar");
+            case "nether_quartz_ore" -> firstExistingTfcOre(rock, "quartz");
+            default -> null;
+        };
+    }
+
+    private static @Nullable ResourceLocation firstExistingTfcBlock(String... candidatePaths) {
+        for (String candidatePath : candidatePaths) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(NS_TFC, candidatePath);
+            if (BuiltInRegistries.BLOCK.containsKey(id)) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    private static @Nullable ResourceLocation firstExistingTfcOre(String rock, String... oreNames) {
+        for (String oreName : oreNames) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(NS_TFC, "ore/" + oreName + "/" + rock);
+            if (BuiltInRegistries.BLOCK.containsKey(id)) {
+                return id;
+            }
+            ResourceLocation fallback =
+                    ResourceLocation.fromNamespaceAndPath(NS_TFC, "ore/" + oreName + "/" + DEFAULT_ROCK_OVERWORLD);
+            if (BuiltInRegistries.BLOCK.containsKey(fallback)) {
+                return fallback;
+            }
+        }
+        return null;
+    }
+
     private static @Nullable ResourceLocation mapSoil(String vanillaPath, String soil) {
         switch (vanillaPath) {
             case "dirt":
@@ -733,8 +895,6 @@ public final class TfcBlockReplacementProcessor extends StructureProcessor {
                 return tfcWood("wood/trapped_chest/", woodHint);
             // Notably absent: barrels. TFC barrels are processing block entities (not vanilla barrels) and Iron's
             // structures use barrel loot tables; a naive swap would likely lose loot or change behavior.
-            // case "bookshelf":
-            //     return tfcWood("wood/bookshelf/", woodHint);
             case "lectern":
                 return tfcWood("wood/lectern/", woodHint);
             case "crafting_table":
@@ -1097,6 +1257,184 @@ public final class TfcBlockReplacementProcessor extends StructureProcessor {
     private static @Nullable ResourceLocation beneath(String path) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(NS_BENEATH, path);
         return BuiltInRegistries.BLOCK.containsKey(id) ? id : null;
+    }
+
+    private static @Nullable CompoundTag replaceVanillaBlockInFinalState(
+            LevelReader level,
+            BlockPos offset,
+            BlockPos localPos,
+            BlockPos globalPos,
+            @Nullable CompoundTag nbt,
+            String rock,
+            String soil,
+            String woodHint,
+            ReplacementScope scope,
+            StructurePlaceSettings settings,
+            @Nullable StructureTemplate template) {
+        if (nbt == null || !nbt.contains("final_state", 8)) {
+            return nbt;
+        }
+
+        String finalState = nbt.getString("final_state");
+        String trimmed = finalState.trim();
+        if (trimmed.isEmpty()) {
+            return nbt;
+        }
+
+        int separator = trimmed.length();
+        int bracket = trimmed.indexOf('[');
+        if (bracket >= 0) {
+            separator = Math.min(separator, bracket);
+        }
+        int brace = trimmed.indexOf('{');
+        if (brace >= 0) {
+            separator = Math.min(separator, brace);
+        }
+
+        String blockIdPart = trimmed.substring(0, separator).trim();
+        if (blockIdPart.isEmpty()) {
+            return nbt;
+        }
+
+        String normalizedBlockId = blockIdPart.contains(":") ? blockIdPart : NS_MINECRAFT + ":" + blockIdPart;
+        ResourceLocation blockId = ResourceLocation.tryParse(normalizedBlockId);
+        if (blockId == null || !NS_MINECRAFT.equals(blockId.getNamespace())) {
+            return nbt;
+        }
+
+        String vanillaPath = blockId.getPath();
+        if (shouldSkipReplacement(vanillaPath)) {
+            return nbt;
+        }
+        if (vanillaPath.startsWith("infested_")) {
+            vanillaPath = vanillaPath.substring("infested_".length());
+        }
+
+        @Nullable ResourceLocation replacement = mapVanillaToTfc(vanillaPath, rock, soil, woodHint, scope);
+        if (replacement == null) {
+            return nbt;
+        }
+        Block replacementBlock = BuiltInRegistries.BLOCK.getOptional(replacement).orElse(null);
+        if (replacementBlock == null || replacementBlock == Blocks.AIR) {
+            return nbt;
+        }
+
+        BlockState replacementState = stabilizeUnsupportedTfcRock(
+                level,
+                offset,
+                localPos,
+                globalPos,
+                replacementBlock.defaultBlockState(),
+                rock,
+                settings,
+                template);
+        replacement = BuiltInRegistries.BLOCK.getKey(replacementState.getBlock());
+
+        CompoundTag out = nbt.copy();
+        out.putString("final_state", replacement + trimmed.substring(separator));
+        return out;
+    }
+
+    private static BlockState stabilizeUnsupportedTfcRock(
+            LevelReader level,
+            BlockPos offset,
+            BlockPos localPos,
+            BlockPos globalPos,
+            BlockState state,
+            String rock,
+            StructurePlaceSettings settings,
+            @Nullable StructureTemplate template) {
+        if (!isUnsupportedBelow(level, globalPos) || hasTemplateSupportBelow(offset, localPos, settings, template)) {
+            return state;
+        }
+        return stabilizeUnsupportedTfcRock(level, globalPos, state, rock);
+    }
+
+    private static BlockState stabilizeUnsupportedTfcRock(
+            LevelReader level, BlockPos globalPos, BlockState state, String rock) {
+        if (!isUnsupportedBelow(level, globalPos)) {
+            return state;
+        }
+
+        @Nullable ResourceLocation stableId = stableRockReplacement(state, rock);
+        if (stableId == null) {
+            return state;
+        }
+
+        Block stableBlock = BuiltInRegistries.BLOCK.getOptional(stableId).orElse(null);
+        if (stableBlock == null || stableBlock == Blocks.AIR) {
+            return state;
+        }
+        return copyPropertiesByName(state, stableBlock.defaultBlockState());
+    }
+
+    private static boolean isUnsupportedBelow(LevelReader level, BlockPos pos) {
+        BlockPos below = pos.below();
+        if (below.getY() < level.getMinBuildHeight()) {
+            return false;
+        }
+        BlockState belowState = level.getBlockState(below);
+        return belowState.isAir() || !level.getFluidState(below).isEmpty();
+    }
+
+    private static boolean hasTemplateSupportBelow(
+            BlockPos offset, BlockPos localPos, StructurePlaceSettings settings, @Nullable StructureTemplate template) {
+        if (!(template instanceof StructureTemplatePalettesAccess palettesAccess)) {
+            return false;
+        }
+
+        try {
+            StructureTemplate.Palette palette = settings.getRandomPalette(palettesAccess.tfcspells$getPalettes(), offset);
+            BlockPos belowLocal = localPos.below();
+            for (StructureTemplate.StructureBlockInfo info : palette.blocks()) {
+                if (!belowLocal.equals(info.pos())) {
+                    continue;
+                }
+                BlockState below = info.state();
+                return !below.isAir() && !below.is(Blocks.STRUCTURE_VOID) && below.getFluidState().isEmpty();
+            }
+        } catch (Exception ignored) {
+            // Defensive: if palette lookup fails, use world support only.
+        }
+        return false;
+    }
+
+    private static @Nullable ResourceLocation stableRockReplacement(BlockState state, String fallbackRock) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        if (!NS_TFC.equals(id.getNamespace())) {
+            return null;
+        }
+
+        String path = id.getPath();
+        if (path.startsWith("rock/cobble/")) {
+            return fullBlockStableRock(path, "rock/cobble/", "rock/hardened/", fallbackRock);
+        }
+        if (path.startsWith("rock/mossy_cobble/")) {
+            return fullBlockStableRock(path, "rock/mossy_cobble/", "rock/hardened/", fallbackRock);
+        }
+        if (path.startsWith("rock/raw/")) {
+            return fullBlockStableRock(path, "rock/raw/", "rock/hardened/", fallbackRock);
+        }
+        if (path.startsWith("rock/gravel/")) {
+            return fullBlockStableRock(path, "rock/gravel/", "rock/hardened/", fallbackRock);
+        }
+        return null;
+    }
+
+    private static @Nullable ResourceLocation fullBlockStableRock(
+            String path, String fromPrefix, String stablePrefix, String fallbackRock) {
+        String tail = path.substring(fromPrefix.length());
+        if (tail.isEmpty() || tail.endsWith("_stairs") || tail.endsWith("_slab") || tail.endsWith("_wall")) {
+            return null;
+        }
+
+        ResourceLocation stableId = ResourceLocation.fromNamespaceAndPath(NS_TFC, stablePrefix + tail);
+        if (BuiltInRegistries.BLOCK.containsKey(stableId)) {
+            return stableId;
+        }
+
+        ResourceLocation fallback = ResourceLocation.fromNamespaceAndPath(NS_TFC, stablePrefix + fallbackRock);
+        return BuiltInRegistries.BLOCK.containsKey(fallback) ? fallback : null;
     }
 
     private static @Nullable String detectVanillaWoodType(String path) {

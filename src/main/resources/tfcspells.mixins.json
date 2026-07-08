@@ -3,10 +3,10 @@
   "minVersion": "0.8",
   "package": "net.claustra01.tfcspells.mixin",
   "mixins": [
+    "StructureFoundationProcessorMixin",
     "StructureTemplateManagerMixin",
     "StructureTemplateMixin"
   ],
   "client": [],
   "server": []
 }
-
