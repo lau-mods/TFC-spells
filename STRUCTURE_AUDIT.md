@@ -210,6 +210,10 @@ template 経由では捕まらない配置経路として記録・保護して�
   vanilla のまま残す。
 - `minecraft:amethyst_block`, `minecraft:budding_amethyst`, `minecraft:amethyst_cluster`,
   amethyst bud family: Iron's Spells の魔法的な装飾表現として vanilla のまま残す。
+  block loot table は上書きし、`amethyst_block` は `tfc:gem/amethyst` x4、
+  `amethyst_cluster` は Silk Touch の block drop を無視して vanilla の通常 drop 数と
+  Fortune bonus を維持しつつ item だけ `tfc:gem/amethyst` に差し替える。
+  `budding_amethyst` と amethyst bud family は Silk Touch でも何も落とさない。
 - `minecraft:barrel`: TFC barrel は processing block entity で、vanilla barrel loot を
   そのまま維持できない。
 - `minecraft:decorated_pot`: sherd/item/loot NBT を持つため、TFC vessel へ単純置換しない。
