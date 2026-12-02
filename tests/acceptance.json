@@ -59,6 +59,84 @@
       "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
       "classname": "tfcspells:empty",
       "name": "conversion_is_structure_scoped"
+    },
+    {
+      "acId": "AC-F003-001",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "target_containers_and_routes"
+    },
+    {
+      "acId": "AC-F003-002",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "structure_tiers_and_vaults"
+    },
+    {
+      "acId": "AC-F003-003",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "original_rolls_and_counts"
+    },
+    {
+      "acId": "AC-F003-004",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "gems_and_metal_candidates"
+    },
+    {
+      "acId": "AC-F003-005",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "ores_coal_materials"
+    },
+    {
+      "acId": "AC-F003-006",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "foods_and_seeds"
+    },
+    {
+      "acId": "AC-F003-007",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "equipment_kinds_and_processing"
+    },
+    {
+      "acId": "AC-F003-008",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "special_and_unknown_kept"
+    },
+    {
+      "acId": "AC-F003-009",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "component_protection_and_defaults"
+    },
+    {
+      "acId": "AC-F003-010",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "enchant_provenance"
+    },
+    {
+      "acId": "AC-F003-011",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "shared_table_and_raw_origin"
+    },
+    {
+      "acId": "AC-F003-012",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "additional_loot_and_no_double_conversion"
+    },
+    {
+      "acId": "AC-F003-013",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "non_target_structures_and_drops"
     }
   ],
   "e2e": [

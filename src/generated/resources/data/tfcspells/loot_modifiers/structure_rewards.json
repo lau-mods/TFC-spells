@@ -1,0 +1,8 @@
+{
+  "type": "tfcspells:structure_rewards",
+  "conditions": [
+    {
+      "condition": "tfcspells:target_structure_reward"
+    }
+  ]
+}

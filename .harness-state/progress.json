@@ -1,9 +1,63 @@
 {
   "status": "running",
-  "active": [],
-  "completed": [
-    "M01"
+  "active": [
+    {
+      "id": "M02",
+      "phase": "implementation",
+      "baseCommit": "fee02ff5c02466bb7d189b7f66073f32acbf3892",
+      "failures": {
+        "build": 0,
+        "gametest": 0,
+        "e2e": 0
+      },
+      "recoveries": 0,
+      "codeReview": {
+        "kind": "code",
+        "issues": [
+          {
+            "target": "src/main/java/net/claustra01/tfcspells/data/spawn/NecromancerBiomeTagProvider.java:24 (generated: src/generated/resources/data/tfcspells/tags/worldgen/biome/necromancer_spawns.json:32)",
+            "acId": "AC-F002-001",
+            "problem": "The TFC biome ID is misspelled as `tfc:burren_roche_moutonee`; TFC uses `tfc:burren_roche_moutonnee` (double n). Because the provider uses `addOptional` for every entry at lines 63-65, the nonexistent ID is silently dropped and the real biome is absent from the generated target tag.",
+            "reason": "AC-F002-001 requires the necromancer to be registered in the target TFC Overworld biomes. The generated tag omits one target biome, and the optional entry hides the mistake; the GameTest only checks a few representative IDs and cannot detect it.",
+            "fix": "Correct the ID to `tfc:burren_roche_moutonnee` in the provider, regenerate `necromancer_spawns.json`, and validate every listed ID against the TFC biome registry during data generation (or use required `add` entries) so missing or renamed biomes fail instead of being silently omitted.",
+            "id": "CR-001",
+            "status": "open",
+            "history": []
+          },
+          {
+            "target": "src/main/java/net/claustra01/tfcspells/spawn/NecromancerSpawnsBiomeModifier.java:39 (test: src/main/java/net/claustra01/tfcspells/gametest/spawn/NecromancerSpawnGameTests.java:108-122)",
+            "acId": "AC-F002-002",
+            "problem": "The modifier adds its own `NO_DEFAULT_MONSTERS` registration-time exclusion, and the test exercises that custom branch with `minecraft:mushroom_fields`, which is not in the custom TFC target tag.",
+            "reason": "The milestone requires `NO_DEFAULT_MONSTERS`, Peaceful, and the TFC config/spawn-type decisions to be delegated to the existing TFC/vanilla spawn path. This parallel check changes the biome spawn list instead of letting the existing path suppress natural spawns, and the test never verifies the delegated behavior on a target TFC biome.",
+            "fix": "Remove the custom `biome.is(Tags.Biomes.NO_DEFAULT_MONSTERS)` condition and rely on the existing spawn path; update the test to assert the existing behavior for a target TFC biome. If a direct exclusion is genuinely required by an AC, cover it with target-biome data rather than a vanilla biome.",
+            "id": "CR-002",
+            "status": "open",
+            "history": []
+          },
+          {
+            "target": "src/main/java/net/claustra01/tfcspells/gametest/spawn/NecromancerSpawnGameTests.java:131-159 and 242-247",
+            "acId": "AC-F002-002",
+            "problem": "The test obtains a TFC generator from the world preset and temporarily swaps it into the chunk map, but the chunks and biomes used by the assertions are still the vanilla GameTest world's. `cancelsSpawn` creates a mob manually and calls `EventHooks.finalizeMobSpawn`; it never selects the registered necromancer from a TFC biome's spawn list or runs a natural spawn attempt in a TFC biome context.",
+            "reason": "The project requires F-002's spawn checks to use an actual TFC chunk generator, biome, and settings context. This test can pass without the necromancer being registered in any TFC biome and without exercising the spawn selection path; swapping the chunk-map generator after the chunks are loaded does not change those chunks' vanilla biomes.",
+            "fix": "Prepare the test positions in a real TFC biome (for example by using a TFC biome source/level or a TFC-generated chunk), retrieve the necromancer spawn entry for that biome, and run the spawn attempt through the actual NATURAL/CHUNK_GENERATION/REINFORCEMENT path, asserting the registered necromancer and TFC's config-based cancellation in that context.",
+            "id": "CR-003",
+            "status": "open",
+            "history": []
+          }
+        ]
+      },
+      "codeReviewTree": "d420c0e4fde031817b3cd373d771e72a9bd94356",
+      "e2eReview": null,
+      "failure": null,
+      "conflicts": [],
+      "reviewConflicts": [],
+      "session": "ses_dc8ab0aa0ffeEfMbLP4sYMX8X4"
+    }
   ],
-  "lastCheckpoint": null,
+  "completed": [
+    "M01",
+    "M03"
+  ],
+  "lastCheckpoint": "fee02ff5c02466bb7d189b7f66073f32acbf3892",
   "fatal": null
 }
