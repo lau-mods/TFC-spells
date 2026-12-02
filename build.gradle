@@ -112,6 +112,26 @@ neoForge {
     }
 }
 
+// GameTestServer defaults to the normal preset, where TFC replaces the generator but not the
+// biome source, and feature generation then fails when test code touches unloaded chunks.
+// Run GameTests in a fresh flat world and let the tests build their own TFC generation contexts.
+def gameTestDirectory = file('run')
+def gameTestWorld = file('run/gametest-world')
+def gameTestServerProperties = file('run/server.properties')
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst {
+        gameTestDirectory.mkdirs()
+        gameTestWorld.deleteDir()
+        def properties = new Properties()
+        if (gameTestServerProperties.exists()) {
+            gameTestServerProperties.withInputStream { properties.load(it) }
+        }
+        properties.setProperty('level-name', 'gametest-world')
+        properties.setProperty('level-type', 'minecraft:flat')
+        gameTestServerProperties.withOutputStream { properties.store(it, null) }
+    }
+}
+
 // Sets up a dependency configuration called 'localRuntime'.
 // This configuration should be used instead of 'runtimeOnly' to declare
 // a dependency that will be present for runtime testing but that is

@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "SinglePoolElementMixin",
-    "StructureStartMixin"
+    "StructureStartMixin",
+    "StructureTemplateEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

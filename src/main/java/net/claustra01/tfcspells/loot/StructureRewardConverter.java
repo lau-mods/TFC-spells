@@ -5,6 +5,8 @@ import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.Set;
 
+import javax.annotation.Nullable;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
@@ -87,9 +89,7 @@ public final class StructureRewardConverter {
             MinecraftServer server,
             ResourceKey<LootTable> table) {
         boolean unfinished = equipment.hasUnfinishedShapes() && random.nextFloat() < 0.6666667F;
-        String shape = ResourceRewards.pick(unfinished ? equipment.unfinishedShapes() : equipment.finishedShapes(), random);
-        String metal = ResourceRewards.pick(tier.equipmentMetals(), random);
-        Item output = RewardItems.get("tfc", "metal/" + shape + "/" + metal);
+        Item output = equipmentOutput(unfinished ? equipment.unfinishedShapes() : equipment.finishedShapes(), tier, random);
         if (output == null) {
             return List.of(stack);
         }
@@ -106,11 +106,27 @@ public final class StructureRewardConverter {
         return split(converted);
     }
 
+    public static ItemStack convertFinishedEquipment(
+            ItemStack stack, EquipmentKind equipment, RewardTier tier, RandomSource random) {
+        Item output = equipmentOutput(equipment.finishedShapes(), tier, random);
+        if (output == null) {
+            return stack;
+        }
+        ItemStack converted = new ItemStack(output, stack.getCount());
+        copyNameAndLore(stack, converted);
+        return converted;
+    }
+
+    @Nullable
+    private static Item equipmentOutput(List<String> shapes, RewardTier tier, RandomSource random) {
+        String shape = ResourceRewards.pick(shapes, random);
+        String metal = ResourceRewards.pick(tier.equipmentMetals(), random);
+        return RewardItems.get("tfc", "metal/" + shape + "/" + metal);
+    }
+
     private static boolean isProtected(ItemStack stack, MinecraftServer server, ResourceKey<LootTable> table) {
-        for (Entry<DataComponentType<?>, Optional<?>> entry : stack.getComponentsPatch().entrySet()) {
-            if (entry.getValue().isPresent() && !HANDLED_COMPONENTS.contains(entry.getKey())) {
-                return true;
-            }
+        if (hasUnsupportedComponents(stack)) {
+            return true;
         }
         if (!hasEnchantments(stack)) {
             return false;
@@ -119,7 +135,16 @@ public final class StructureRewardConverter {
                 || LootProvenance.enchantSource(server, table, stack.getItem()) == null;
     }
 
-    private static boolean hasEnchantments(ItemStack stack) {
+    public static boolean hasUnsupportedComponents(ItemStack stack) {
+        for (Entry<DataComponentType<?>, Optional<?>> entry : stack.getComponentsPatch().entrySet()) {
+            if (entry.getValue().isPresent() && !HANDLED_COMPONENTS.contains(entry.getKey())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean hasEnchantments(ItemStack stack) {
         ItemEnchantments enchantments = stack.get(DataComponents.ENCHANTMENTS);
         if (enchantments != null && !enchantments.isEmpty()) {
             return true;
@@ -128,7 +153,7 @@ public final class StructureRewardConverter {
         return stored != null && !stored.isEmpty();
     }
 
-    private static void copyNameAndLore(ItemStack source, ItemStack target) {
+    public static void copyNameAndLore(ItemStack source, ItemStack target) {
         Component name = source.get(DataComponents.CUSTOM_NAME);
         if (name != null) {
             target.set(DataComponents.CUSTOM_NAME, name);

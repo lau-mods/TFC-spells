@@ -155,6 +155,30 @@
       "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
       "classname": "tfcspells:empty",
       "name": "non_target_structures_and_drops"
+    },
+    {
+      "acId": "AC-F004-001",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "display_finished_only"
+    },
+    {
+      "acId": "AC-F004-002",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "display_structure_metals"
+    },
+    {
+      "acId": "AC-F004-003",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "display_special_data_protection"
+    },
+    {
+      "acId": "AC-F004-004",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "display_initial_placement_and_reload"
     }
   ],
   "e2e": [
