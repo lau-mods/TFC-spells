@@ -1,0 +1,86 @@
+{
+  "milestones": [
+    {
+      "id": "M01",
+      "features": [
+        "F-001"
+      ],
+      "dependsOn": [],
+      "approach": "TFC・Iron’s・TFC Overdimsの依存定義、mod metadata、データ生成、GameTest基盤を整え、対象9構造物のID・次元・地形分類・生成起点を一つの実装データとして定義する。Iron’sのStructure/Structure Setとテンプレートは変更せず、既存のhas_structureタグへTFC/Overdimsのバイオームタグ（c:is_swamp、c:is_snowy、c:is_icy等と実バイオーム）を追加して、Overworld 7件/Nether 2件、spacing/separation/salt、random_spread、weight 1、元の開始Yを維持する。新規Structure Setや一律の海面補正は追加しない。構造物ピースの配置後処理に狭いフックを置き、ワールドシード・構造物ID・StructureStart開始位置から安定ハッシュを作って一棟につき16パターンから一度だけ選択する。各ピースは同じキーから再計算するため、チャンク処理順や保存・再読込で再抽選しない。石材・木材は16パターンの主材と形態別の明示的な変換表へ展開し、BlockStateは置換先に同名で有効な項目だけをコピーする。チェスト等は新しいBlockEntityへLootTable、LootTableSeed、名前、保持対象内容物を移し、炉3種だけはfirepitへ水平軸を変換して元BlockEntityを破棄する。その他の設備、設置金属ブロック、Iron’s固有ブロック・Vault・スポナー・仕掛けは保持し、変換対象外の既存ブロックや全世界を走査しない。全変換先のregistry存在とテンプレート内ブロックの対応漏れをデータ生成・配布前検証で検査する。AC-F001-001〜010は実TFCチャンク生成コンテキストと実テンプレートを使うGameTestで、AC-F001-011は生産処理で構築した固定シーンをMC Pilot E2Eで検証し、全ACをtests/acceptance.jsonへ登録する。",
+      "scope": [
+        "build.gradle",
+        "gradle.properties",
+        "src/main/templates/META-INF/neoforge.mods.toml",
+        "src/main/java/net/claustra01/tfcspells/TFCSpells.java",
+        "src/main/java/net/claustra01/tfcspells/structure/",
+        "src/main/java/net/claustra01/tfcspells/conversion/",
+        "src/main/java/net/claustra01/tfcspells/data/",
+        "src/main/java/net/claustra01/tfcspells/gametest/structure/",
+        "src/main/java/net/claustra01/tfcspells/test/",
+        "src/main/resources/data/tfcspells/tags/worldgen/biome/",
+        "src/generated/resources/data/irons_spellbooks/tags/worldgen/biome/",
+        "src/generated/resources/data/tfcspells/",
+        "src/main/java/com/example/examplemod/",
+        "src/main/resources/assets/examplemod/",
+        "tests/acceptance.json",
+        "tests/e2e/structure-patterns.mjs"
+      ]
+    },
+    {
+      "id": "M02",
+      "features": [
+        "F-002"
+      ],
+      "dependsOn": [
+        "M01"
+      ],
+      "approach": "M01で確立した共通MOD基盤と依存定義を使い、F-001の構造物生成処理には触れない。TFCの一般Overworldバイオームを対象とする専用biome modifierを追加し、MONSTER、weight 18、minCount 1、maxCount 1のSpawnerDataを登録する。対象バイオームはTFCの地形分類タグからなる独自タグで定義し、気温・降水量・植生密度の追加条件は設けない。登録時に既存のMONSTERスポーンリストを検査し、既にirons_spellbooks:necromancerが存在するバイオームには追加しない。Iron’sのON_GROUNDとMOTION_BLOCKING_NO_LEAVES、暗さ・足場条件は維持し、SpawnPlacementsが不足する場合だけ同じ値と既存predicateで補い、独自の常時地下限定規則は実装しない。Peaceful、NO_DEFAULT_MONSTERS、TFCのenableVanillaMonsters/enableVanillaMonstersOnSurface、NATURAL/CHUNK_GENERATION/REINFORCEMENTの判定はTFC既存経路へ委譲する。Catacombsの構造物固有weight 2・群れ1、構造物配置、スポナー出現は変更しない。モジュール登録は独立したevent subscriber/RegisterEventで行い、他milestoneと共有ファイルを増やさない。GameTestは実TFCチャンク生成器、設定切替、3種の出現理由、重複防止、Catacombs設定の非変更を検証し、AC-F002-001〜003をtests/acceptance.jsonへ登録する。",
+      "scope": [
+        "src/main/java/net/claustra01/tfcspells/spawn/",
+        "src/main/java/net/claustra01/tfcspells/data/spawn/",
+        "src/main/resources/data/tfcspells/neoforge/biome_modifier/",
+        "src/main/resources/data/tfcspells/tags/worldgen/biome/",
+        "src/generated/resources/data/tfcspells/neoforge/biome_modifier/",
+        "src/generated/resources/data/tfcspells/tags/worldgen/biome/",
+        "src/main/java/net/claustra01/tfcspells/gametest/spawn/",
+        "tests/acceptance.json"
+      ]
+    },
+    {
+      "id": "M03",
+      "features": [
+        "F-003"
+      ],
+      "dependsOn": [
+        "M01"
+      ],
+      "approach": "M01の対象構造物カタログと構造物テンプレート検査結果を起点に、対象LootTableを完全なIDで明示登録する。Iron’sのLootTable JSONは上書き・複製せず、抽選完了後のItemStackへNeoForge Global Loot Modifierを適用する。親テーブルのqueried table IDからordinary/dangerous/lategameを決定し、ordinaryをMountain Tower、Mangrove Hut、Pyromancer Tower、Impaled Icebreaker、Ancient Battleground、dangerousをEvoker Fort、Ice Spider Den、Catacombsの非Vault、Citadelの非Vault、lategameをdead_king_vaultとcitadel_vaultだけに割り当てる。共有テーブル自体へ区分を固定せず、Vault由来の結果だけをlategameにする。変換は保護判定、明示的固定置換、装備分類、資源分類、対象外保持の順で、元スタックごとに出力・金属・形状・加工状態を一度だけ決め、合計個数を維持し、最大スタック数超過時だけ同種スタックへ分割する。宝石9候補、金属・小鉱石、石炭4候補、その他資材7候補、食品22件、種子4件、装備の種類・形状・確率を明示データ化し、装備は途中品2/3・完成品1/3、分岐内等確率、区分別金属候補、黒鋼はインゴット/ダブルインゴットだけとする。Componentは置換先の既定値を使い、名前・Loreは意味を維持する完成品だけに限定し、未知Componentや出自不明エンチャントは元スタック全体を保持する。既知のenchant_with_levels等は出自カタログが一意な場合だけ同条件で再抽選し、途中品へENCHANTMENTS/STORED_ENCHANTMENTSを付けない。入力を列挙IDに限定した冪等変換とGLM順序により、Iron’s追加戦利品や他GLMとの二重変換を防ぎ、GLMへ合流しないRaw経路を対象外とする。GameTestは全13 ACについて実テーブル・共有参照・親子経路・決定的乱数・Component保護・二重変換防止を検証し、tests/acceptance.jsonへ登録する。",
+      "scope": [
+        "src/main/java/net/claustra01/tfcspells/loot/",
+        "src/main/java/net/claustra01/tfcspells/data/loot/",
+        "src/generated/resources/data/neoforge/loot_modifiers/",
+        "src/generated/resources/data/tfcspells/loot_modifiers/",
+        "src/generated/resources/data/tfcspells/loot/",
+        "src/main/java/net/claustra01/tfcspells/gametest/loot/",
+        "tests/acceptance.json"
+      ]
+    },
+    {
+      "id": "M04",
+      "features": [
+        "F-004"
+      ],
+      "dependsOn": [
+        "M01",
+        "M03"
+      ],
+      "approach": "M01の構造物配置コンテキストとM03の装備変換APIを再利用し、構造物ピースの配置直後に、その配置で新規作成された額縁・防具立てだけを対象に保持装備を変換する。全世界走査、EntityJoinLevel、プレイヤーが後から置いた展示装備、敵の装備・ドロップにはフックしない。M03の完成品専用モードを使用して加工途中品を生成せず、種類内の完成品候補を等確率で選び、金属は構造物の基本区分から選ぶ。Ancient Battlegroundはordinary、CatacombsとCitadelはdangerousとし、Vault近傍でもlategameへ切り替えない。F-003の装備候補表、金属候補、Component保護をそのまま適用し、Iron’s固有装備、未対応Component、出自不明エンチャントは元スタック全体を保持する。額縁・防具立ての位置、向き、保持スロットを維持し、構造物生成時に一度だけ処理することで保存・再読込時の再抽選を防ぐ。GameTestは完成品限定、構造物別金属、特殊データ保護、初期配置限定と保存・再読込を検証し、AC-F004-001〜004をtests/acceptance.jsonへ登録する。",
+      "scope": [
+        "src/main/java/net/claustra01/tfcspells/structure/display/",
+        "src/main/java/net/claustra01/tfcspells/conversion/display/",
+        "src/main/java/net/claustra01/tfcspells/gametest/display/",
+        "tests/acceptance.json"
+      ]
+    }
+  ]
+}
