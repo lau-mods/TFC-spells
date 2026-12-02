@@ -61,6 +61,24 @@
       "name": "conversion_is_structure_scoped"
     },
     {
+      "acId": "AC-F002-001",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "general_biome_spawn_registration"
+    },
+    {
+      "acId": "AC-F002-002",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "tfc_spawn_constraints_are_delegated"
+    },
+    {
+      "acId": "AC-F002-003",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "structure_spawn_settings_are_separate"
+    },
+    {
       "acId": "AC-F003-001",
       "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
       "classname": "tfcspells:empty",

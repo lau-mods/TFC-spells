@@ -16,6 +16,7 @@ import net.claustra01.tfcspells.structure.MaterialPattern;
 import net.claustra01.tfcspells.structure.StructureConversionContext;
 import net.claustra01.tfcspells.structure.StructureDefinition;
 import net.claustra01.tfcspells.structure.StructureDefinitions;
+import net.dries007.tfc.world.ChunkMapBridge;
 import net.dries007.tfc.world.TFCChunkGenerator;
 import net.dries007.tfc.world.RandomStateExtension;
 import net.dries007.tfc.world.biome.BiomeExtension;
@@ -149,7 +150,7 @@ public final class StructureGameTests {
                     helper.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup(),
                     helper.getLevel().getSeed());
             if (generationGenerator instanceof TFCChunkGenerator tfcGenerator) {
-                tfcGenerator.initRandomState(helper.getLevel().getChunkSource().chunkMap, helper.getLevel());
+                initTfcRandomState(tfcGenerator, helper);
                 ((RandomStateExtension) (Object) generationRandomState).tfc$setChunkGeneratorExtension(tfcGenerator);
             }
             var structureState = generationGenerator.createState(
@@ -200,7 +201,7 @@ public final class StructureGameTests {
                         new FixedTFCBiomeSource(configuredBiome,
                                 (BiomeSourceExtension) tfcGenerator.getBiomeSource()),
                         generationNoiseSettings, tfcGenerator.settings());
-                fixedBiomeGenerator.initRandomState(helper.getLevel().getChunkSource().chunkMap, helper.getLevel());
+                initTfcRandomState(fixedBiomeGenerator, helper);
                 ((RandomStateExtension) (Object) generationRandomState)
                         .tfc$setChunkGeneratorExtension(fixedBiomeGenerator);
                 ChunkPos chunk = placement.getPotentialStructureChunk(helper.getLevel().getSeed(), 0, 0);
@@ -882,10 +883,19 @@ public final class StructureGameTests {
                 helper.getLevel().registryAccess().registryOrThrow(Registries.NOISE).asLookup(),
                 helper.getLevel().getSeed());
         if (generator instanceof TFCChunkGenerator tfcGenerator) {
-            tfcGenerator.initRandomState(helper.getLevel().getChunkSource().chunkMap, helper.getLevel());
+            initTfcRandomState(tfcGenerator, helper);
             ((RandomStateExtension) (Object) randomState).tfc$setChunkGeneratorExtension(tfcGenerator);
         }
         return new Generation(generator, randomState, noiseSettings);
+    }
+
+    // TFC's random state setup attaches its generator to the level's chunk map. Restore the level's
+    // own generator so later chunk loads do not run TFC feature placement on this flat test world.
+    private static void initTfcRandomState(TFCChunkGenerator generator, GameTestHelper helper) {
+        var chunkMap = helper.getLevel().getChunkSource().chunkMap;
+        ChunkGenerator levelGenerator = helper.getLevel().getChunkSource().getGenerator();
+        generator.initRandomState(chunkMap, helper.getLevel());
+        ((ChunkMapBridge) (Object) chunkMap).tfc$updateGenerator(levelGenerator);
     }
 
     private record ClimateStart(StructureStart start, Climate.TargetPoint climate) {
@@ -943,7 +953,7 @@ public final class StructureGameTests {
                 biome, (BiomeSourceExtension) tfcGenerator.getBiomeSource());
         TFCChunkGenerator fixed = new TFCChunkGenerator(
                 source, generation.noiseSettings(), tfcGenerator.settings());
-        fixed.initRandomState(helper.getLevel().getChunkSource().chunkMap, helper.getLevel());
+        initTfcRandomState(fixed, helper);
         ((RandomStateExtension) (Object) generation.randomState()).tfc$setChunkGeneratorExtension(fixed);
         Climate.Sampler sampler = generation.randomState().sampler();
         long seed = helper.getLevel().getSeed();
