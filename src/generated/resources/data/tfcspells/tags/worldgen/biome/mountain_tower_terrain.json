@@ -1,0 +1,80 @@
+{
+  "values": [
+    {
+      "id": "tfc:collisional_mountains",
+      "required": false
+    },
+    {
+      "id": "tfc:extreme_doline_mountains",
+      "required": false
+    },
+    {
+      "id": "tfc:glacially_carved_mountains",
+      "required": false
+    },
+    {
+      "id": "tfc:glaciated_mountains",
+      "required": false
+    },
+    {
+      "id": "tfc:glaciated_shield_volcano",
+      "required": false
+    },
+    {
+      "id": "tfc:glaciated_volcanic_mountains",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_edge",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_mountains",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_mountains_edge",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_shield_volcano",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_tuyas",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_tuyas_edge",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_volcanic_mountains",
+      "required": false
+    },
+    {
+      "id": "tfc:mountains",
+      "required": false
+    },
+    {
+      "id": "tfc:old_mountains",
+      "required": false
+    },
+    {
+      "id": "tfc:patterned_ground",
+      "required": false
+    },
+    {
+      "id": "tfc:stone_circles",
+      "required": false
+    },
+    {
+      "id": "tfc:tuyas",
+      "required": false
+    }
+  ]
+}

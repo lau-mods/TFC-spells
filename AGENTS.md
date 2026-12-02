@@ -45,7 +45,14 @@
 
 # TFC Spells の Harness E2E 環境
 
-製品仕様と受入条件は `PROJECT.md`、Harness の接続設定は `.harness-config.json` に置く。E2E は仕様書の Minecraft 1.21.1、NeoForge 21.1.268、Java 21 を使用する。現時点の Gradle は NeoForge 21.1.266 を指定しているため、開発ビルドとの差異に注意する。今回の環境準備では製品側の依存関係・実装を変更しない。
+製品仕様と受入条件は `PROJECT.md`、Harness の接続設定は `.harness-config.json` に置く。E2E と開発ビルドは Minecraft 1.21.1、NeoForge 21.1.268、Java 21 を使用する。
+
+## F-001 構造物互換
+
+- Iron's 3.16.4の9件のStructureとStructure Setをそのまま使用し、Overworld 7件にはTFCの地形分類タグを追加する。Ancient BattlegroundとCitadelは元のNetherタグを使用する。追加のStructure Set、高度補正、気候・植生条件は登録しない。
+- 9件のStructureStart配置中だけテンプレートprocessorを有効にする。ワールドseed、構造物ID、先頭pieceの開始位置から16パターンの一つを決定的に選び、全pieceとチャンクで同じ選択を再計算する。
+- 石材と木材は形態を保ったTFCブロックへ変換し、共通する有効なBlockState値を引き継ぐ。未知のブロック、Iron's固有設備、金属ブロック、氷雪と維持対象設備は変更しない。炉3種だけは向きの軸を保った空の`tfc:firepit`へ変換する。
+- `runData`は構造物バイオームタグ、GameTest用空テンプレート、16パターンのE2E固定シーンを`src/generated/resources`へ生成する。GameTestのJUnit XMLは`run/build/test-results/gametest/TEST-tfcspells.xml`へ出力する。
 
 ## ローカル環境の準備
 

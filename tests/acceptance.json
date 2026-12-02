@@ -1,4 +1,70 @@
 {
-  "gameTests": [],
-  "e2e": []
+  "gameTests": [
+    {
+      "acId": "AC-F001-001",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "generation_and_terrain"
+    },
+    {
+      "acId": "AC-F001-002",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "frequency_and_conditions"
+    },
+    {
+      "acId": "AC-F001-003",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "all_patterns_per_building"
+    },
+    {
+      "acId": "AC-F001-004",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "deterministic_across_order_and_reload"
+    },
+    {
+      "acId": "AC-F001-005",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "shapes_and_masonry_forms"
+    },
+    {
+      "acId": "AC-F001-006",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "block_states_and_wooden_equipment"
+    },
+    {
+      "acId": "AC-F001-007",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "furnaces_become_empty_firepits"
+    },
+    {
+      "acId": "AC-F001-008",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "retained_equipment_and_container_data"
+    },
+    {
+      "acId": "AC-F001-009",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "irons_devices_and_routes_are_untouched"
+    },
+    {
+      "acId": "AC-F001-010",
+      "report": "run/build/test-results/gametest/TEST-tfcspells.xml",
+      "classname": "tfcspells:empty",
+      "name": "conversion_is_structure_scoped"
+    }
+  ],
+  "e2e": [
+    {
+      "acId": "AC-F001-011",
+      "scenario": "tests/e2e/structure-patterns.mjs"
+    }
+  ]
 }

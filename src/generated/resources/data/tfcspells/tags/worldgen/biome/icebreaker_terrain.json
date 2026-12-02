@@ -1,0 +1,48 @@
+{
+  "values": [
+    {
+      "id": "tfc:ice_sheet",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_edge",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_mountains",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_mountains_edge",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_oceanic",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_oceanic_mountains",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_oceanic_mountains_edge",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_shield_volcano",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_shore",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_tuyas",
+      "required": false
+    },
+    {
+      "id": "tfc:ice_sheet_tuyas_edge",
+      "required": false
+    }
+  ]
+}

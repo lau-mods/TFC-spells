@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "net.claustra01.tfcspells.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "SinglePoolElementMixin",
+    "StructureStartMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

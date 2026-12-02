@@ -6,6 +6,7 @@ build/
 
 ### IntelliJ IDEA ###
 .idea/
+.codex/
 *.iws
 *.iml
 *.ipr
