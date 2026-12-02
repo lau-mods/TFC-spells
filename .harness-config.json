@@ -13,9 +13,9 @@
       "type": "opencode"
     },
     "implementation": {
-      "type": "codex",
-      "command": "codex",
-      "model": "gpt-5.6-sol",
+      "type": "opencode",
+      "command": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
       "effort": "high"
     },
     "codeReview": {
