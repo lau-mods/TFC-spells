@@ -21,6 +21,8 @@ import net.dries007.tfc.world.RandomStateExtension;
 import net.dries007.tfc.world.biome.BiomeExtension;
 import net.dries007.tfc.world.biome.BiomeSourceExtension;
 import net.dries007.tfc.world.region.RegionPartition;
+import net.dries007.tfc.common.TFCTags;
+import net.dries007.tfc.common.blocks.rock.RawRockBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -48,9 +50,11 @@ import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+import net.minecraft.world.level.block.AnvilBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.Fallable;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -502,7 +506,20 @@ public final class StructureGameTests {
                         for (int z = 0; z < 12; z++) {
                             BlockState raw = helper.getLevel().getBlockState(original.offset(x, y, z));
                             BlockState expected = StructureBlockConverter.convert(raw, definitionPattern);
-                            BlockState actual = helper.getLevel().getBlockState(converted.offset(x, y, z));
+                            BlockPos convertedPos = converted.offset(x, y, z);
+                            BlockPos below = convertedPos.below();
+                            var level = helper.getLevel();
+                            if (!raw.hasBlockEntity() && !(expected.getBlock() instanceof AnvilBlock)
+                                    && (expected.getBlock() instanceof Fallable || expected.getBlock() instanceof RawRockBlock
+                                        || expected.is(TFCTags.Blocks.CAN_LANDSLIDE) || expected.is(Blocks.NETHERRACK))
+                                    && !level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) {
+                                String hardened = expected.is(Blocks.NETHERRACK)
+                                        ? "tfcoverdims:hardened_netherrack"
+                                        : "tfc:rock/hardened/" + definitionPattern.stone();
+                                expected = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(hardened))
+                                        .orElseThrow().defaultBlockState();
+                            }
+                            BlockState actual = level.getBlockState(convertedPos);
                             helper.assertTrue(actual.equals(expected),
                                     definition.id() + " changed a placed block relative to "
                                             + blockId(raw) + " -> " + blockId(expected) + " but was " + blockId(actual)

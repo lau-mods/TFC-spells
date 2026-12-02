@@ -45,6 +45,10 @@
 
 # TFC Spells の Harness E2E 環境
 
+## 構造物の落下対策
+
+対象構造物の配置時、既存の建材変換を適用した状態を下から確認する。直下の上面に全面の支持がなければ、落下ブロック、TFC の原石、`#tfc:can_landslide` のブロックを選択済みパターンの `tfc:rock/hardened/<stone>` に置換する。ネザーラックには `tfcoverdims:hardened_netherrack` を使う。支持判定では今回の配置範囲内のブロックを優先し、直下に配置予定がない場合は地形を参照する。金床類と Block Entity または NBT を持つブロックは維持する。
+
 製品仕様と受入条件は `PROJECT.md`、Harness の接続設定は `.harness-config.json` に置く。E2E と開発ビルドは Minecraft 1.21.1、NeoForge 21.1.268、Java 21 を使用する。
 
 ## F-001 構造物互換
