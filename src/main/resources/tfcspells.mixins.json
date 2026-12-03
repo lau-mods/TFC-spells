@@ -1,12 +1,13 @@
 {
   "required": true,
-  "minVersion": "0.8",
   "package": "net.claustra01.tfcspells.mixin",
+  "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "StructureFoundationProcessorMixin",
-    "StructureTemplateManagerMixin",
-    "StructureTemplateMixin"
+    "SinglePoolElementMixin",
+    "StructureStartMixin",
+    "StructureTemplateEntityMixin"
   ],
-  "client": [],
-  "server": []
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

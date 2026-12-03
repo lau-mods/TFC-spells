@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "tfcspells:test/shared_pool"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

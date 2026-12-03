@@ -1,0 +1,75 @@
+{
+  "type": "tfcspells:structure_loot_replacement",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "irons_spellbooks:chests/battleground/burial_loot"
+    }
+  ],
+  "enchantments": {
+    "minecraft:diamond_boots": {
+      "function": "minecraft:enchant_with_levels",
+      "levels": {
+        "type": "minecraft:uniform",
+        "max": 20.0,
+        "min": 10.0
+      },
+      "options": "#minecraft:on_random_loot"
+    },
+    "minecraft:diamond_chestplate": {
+      "function": "minecraft:enchant_with_levels",
+      "levels": {
+        "type": "minecraft:uniform",
+        "max": 20.0,
+        "min": 10.0
+      },
+      "options": "#minecraft:on_random_loot"
+    },
+    "minecraft:diamond_helmet": {
+      "function": "minecraft:enchant_with_levels",
+      "levels": {
+        "type": "minecraft:uniform",
+        "max": 20.0,
+        "min": 10.0
+      },
+      "options": "#minecraft:on_random_loot"
+    },
+    "minecraft:diamond_leggings": {
+      "function": "minecraft:enchant_with_levels",
+      "levels": {
+        "type": "minecraft:uniform",
+        "max": 20.0,
+        "min": 10.0
+      },
+      "options": "#minecraft:on_random_loot"
+    },
+    "minecraft:diamond_sword": {
+      "function": "minecraft:enchant_with_levels",
+      "levels": {
+        "type": "minecraft:uniform",
+        "max": 39.0,
+        "min": 20.0
+      },
+      "options": "#minecraft:on_random_loot"
+    },
+    "minecraft:iron_sword": {
+      "function": "minecraft:enchant_with_levels",
+      "levels": {
+        "type": "minecraft:uniform",
+        "max": 39.0,
+        "min": 20.0
+      },
+      "options": "#minecraft:on_random_loot"
+    },
+    "minecraft:netherite_sword": {
+      "function": "minecraft:enchant_with_levels",
+      "levels": {
+        "type": "minecraft:uniform",
+        "max": 39.0,
+        "min": 20.0
+      },
+      "options": "#minecraft:on_random_loot"
+    }
+  },
+  "profile": "ordinary"
+}

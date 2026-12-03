@@ -1,0 +1,12 @@
+{
+  "status": "complete",
+  "active": [],
+  "completed": [
+    "M01",
+    "M03",
+    "M02",
+    "M04"
+  ],
+  "lastCheckpoint": "6551dd033ac4ae7c612e0b55780d986923b154b9",
+  "fatal": null
+}
