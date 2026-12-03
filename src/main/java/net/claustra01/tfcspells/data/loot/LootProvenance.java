@@ -1,25 +1,17 @@
-package net.claustra01.tfcspells.loot;
+package net.claustra01.tfcspells.data.loot;
 
-import java.io.IOException;
-import java.io.Reader;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-import javax.annotation.Nullable;
-
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
+import net.claustra01.tfcspells.loot.EquipmentRules;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.world.level.storage.loot.LootTable;
 
 public final class LootProvenance {
     private static final Set<String> ENCHANTMENT_FUNCTIONS = Set.of(
@@ -28,21 +20,11 @@ public final class LootProvenance {
     private LootProvenance() {
     }
 
-    /**
-     * Reads the source JSON of a loot table. Loot generation itself never copies this file;
-     * the raw form is used only to recover the enchantment function that produced a stack.
-     */
-    @Nullable
-    public static JsonObject rawTable(MinecraftServer server, ResourceKey<LootTable> table) {
-        ResourceLocation file = ResourceLocation.fromNamespaceAndPath(
-                table.location().getNamespace(), "loot_table/" + table.location().getPath() + ".json");
-        return server.getResourceManager().getResource(file)
-                .map(LootProvenance::read)
-                .orElse(null);
-    }
-
     /** Collects the original function when every enchanted entry for an equipment item agrees. */
     public static Map<ResourceLocation, JsonObject> enchantments(JsonObject source) {
+        if (!source.has("pools")) {
+            return Map.of();
+        }
         Map<ResourceLocation, Set<JsonArray>> candidates = new TreeMap<>();
         for (JsonElement pool : source.getAsJsonArray("pools")) {
             pool.getAsJsonObject().getAsJsonArray("entries")
@@ -81,12 +63,4 @@ public final class LootProvenance {
         }
     }
 
-    @Nullable
-    private static JsonObject read(Resource resource) {
-        try (Reader reader = resource.openAsReader()) {
-            return JsonParser.parseReader(reader).getAsJsonObject();
-        } catch (IOException | RuntimeException exception) {
-            return null;
-        }
-    }
 }

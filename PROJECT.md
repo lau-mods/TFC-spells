@@ -437,8 +437,8 @@ LootTableを通さず容器へ固定配置されたItemStackの一括変換は�
 | Ancient Battleground | `ordinary`とする。 |
 | Evoker Fort | `dangerous`とする。 |
 | Ice Spider Den | `dangerous`とする。 |
-| CatacombsのBone Vault以外の対象報酬 | `dangerous`とする。 |
-| CitadelのCitadel Vault以外の対象報酬 | `dangerous`とする。 |
+| CatacombsのVault・共有テーブル以外の対象報酬 | `dangerous`とする。 |
+| CitadelのVault・共有テーブル以外の対象報酬 | `dangerous`とする。 |
 | Bone Vaultの報酬 | `lategame`とする。 |
 | Citadel Vaultの報酬 | `lategame`とする。 |
 
@@ -452,6 +452,8 @@ LootTableを通さず容器へ固定配置されたItemStackの一括変換は�
 | Citadel Vault | `irons_spellbooks:chests/citadel/citadel_vault` | `lategame`とする。 |
 
 この2つのLootTableは、元MODでも通常のチェスト用テーブルとは分離されている。専用IDに対するlategameの割当を、所属構造物のdangerousより優先する。Vaultの周囲にあるチェストや展示装備へlategameを適用しない。
+
+共有テーブルの直接抽選には固定の区分を使う。参照元がdangerous以上だけの共有テーブルはdangerousとし、ordinaryの参照元を含む場合はordinaryとする。基準版では `irons_spellbooks:chests/component_storage`、`irons_spellbooks:chests/filler_storage_loot`、`irons_spellbooks:chests/generic_magic_treasure`、`irons_spellbooks:spawners/ancient_battleground/ominous_projectiles` の4件すべてにordinaryの参照元がある。
 
 **金属候補**
 
@@ -475,9 +477,9 @@ LootTableを通さず容器へ固定配置されたItemStackの一括変換は�
 
 置換対象外、対応する置換先が存在しないもの、置換先と元アイテムが同じものは、元スタックを保持する。元アイテムの用途、装備部位、区分が不明な場合も推測で変換しない。
 
-対象LootTableと報酬経路を明示登録する。構造物名やテーブル名の文字列だけで、すべてのLootTableを広く変換する処理は使用しない。同じ抽選結果を複数回変換しない。
+対象40件のLootTableごとにデータ生成でGLMを作成し、`neoforge:loot_table_id` で対象IDを指定する。各定義に `profile` と、そのテーブルのエンチャント関数がある場合は `enchantments` を持たせる。構造物名やテーブル名の文字列だけで、すべてのLootTableを広く変換する処理は使用しない。同じ抽選結果を複数回変換しない。
 
-構造物専用テーブルが抽選の起点となる場合、内部で参照する共有テーブルの結果にも起点の区分を適用する。Bone Vaultから呼び出された共有テーブルの結果はlategameとなるが、同じ共有テーブルをordinaryの構造物から呼び出した結果はordinaryとなる。共有テーブル自体へ一律の区分を設定しない。
+構造物専用テーブルが抽選の起点となる場合、内部で参照する共有テーブルの結果にも起点の区分を適用する。Bone Vaultから呼び出された共有テーブルの結果はlategameとなるが、同じ共有テーブルをordinaryの構造物から呼び出した結果はordinaryとなる。共有テーブルを直接抽選した場合は、そのテーブル自身のordinaryを使う。
 
 `getRandomItemsRaw`などで生成された結果でも、親テーブルのGLM入力に合流する場合は、その親の抽選結果として処理する。GLMを一度も通らず、親のGLM入力にも合流しない報酬生成経路は、この変換の対象外とする。Iron’sの追加戦利品処理と併用する際は、対象の最終出力が一度だけ変換される処理順を使用する。
 
@@ -662,7 +664,7 @@ Action:
 
 Expected Result:
 
-ordinary5構造物、dangerous4構造物の割当が全件一致し、Ancient Battlegroundはordinaryとなる。dead_king_vaultとcitadel_vaultの専用IDだけにlategameを適用する。CatacombsとCitadelのその他の対象報酬はdangerousのままとし、敵数・難易度・攻略状況で切り替えない。
+ordinary5構造物、dangerous4構造物の割当が全件一致し、Ancient Battlegroundはordinaryとなる。dead_king_vaultとcitadel_vaultの専用IDだけにlategameを適用する。CatacombsとCitadelの構造物専用報酬はdangerous、共有4件の直接抽選はordinaryとし、敵数・難易度・攻略状況で切り替えない。
 
 ##### AC-F003-003: 元の抽選と個数の保持
 
@@ -788,7 +790,7 @@ Action:
 
 Expected Result:
 
-共有テーブルの結果には起点の区分を適用し、Vault由来だけがlategameとなる。Raw出力が親GLMへ合流する場合は親の結果として扱い、GLMへ合流しない経路は対象外とする。共有テーブルID自体にlategameを固定しない。
+共有テーブルの結果には起点の区分を適用し、Vault由来だけがlategameとなる。Raw出力が親GLMへ合流する場合は親の結果として扱い、GLMへ合流しない経路は対象外とする。共有4件の直接抽選は報酬位置に関係なくordinaryとする。
 
 ##### AC-F003-012: 追加戦利品と二重変換の防止
 
@@ -912,7 +914,7 @@ ItemStackに付随するComponentについては、置換先の既定性能を�
 
 対象構造物のテンプレートと生成経路を検査し、置換対象の通常ブロック、Block Entity、額縁、防具立て、LootTable参照、スポナー報酬を取りこぼさない。部品のランダム選択がある場合は、出現するすべての部品について同じ規則を適用する。
 
-LootTableの登録は、専用テーブル、共有テーブル、Vault専用テーブル、対象外のドロップ経路を区別する。例えば名前に`chests/`を含むという理由だけで、魔法の本棚や壁のブロックドロップを変換対象へ追加しない。外部構造物で使われる共有テーブルについては、起点と適用範囲を維持する。
+LootTableの登録は、専用テーブル、共有テーブル、Vault専用テーブル、対象外のドロップ経路を区別する。例えば名前に`chests/`を含むという理由だけで、魔法の本棚や壁のブロックドロップを変換対象へ追加しない。共有テーブルの直接抽選は参照元にかかわらず登録したIDと固定区分で扱う。外部構造物でも参照される`component_storage`の基準版出力はIron’s固有アイテムであり、既存の変換ルールでは保持する。
 
 YUNG’s Better TFCを併用する場合も、それぞれが担当する構造物と報酬経路に限定して処理する。同じ元スタックへの二重変換を防ぐ。全世界のアイテム・ブロック・スポーン規則を一括置換する実装を使用しない。
 
@@ -940,8 +942,8 @@ YUNG’s Better TFCを併用する場合も、それぞれが担当する構造�
 | 抽選の維持 | 元の抽選構造、空報酬、合計個数、MOD固有報酬を維持し、追加poolと二重変換を生じない。 |
 | 候補と確率 | 本文の資源候補、金属候補、加工状態、形状の確率と一致する。元スタック内の各個数を別抽選しない。 |
 | スタック分割 | 最大スタック数を超える場合だけ同じ置換先へ分割し、合計個数を維持する。 |
-| Vault区分 | 2種類のVaultだけにlategameを適用する。CatacombsとCitadelのその他の対象報酬・展示装備はdangerousを維持する。 |
-| 共有テーブル | 共有テーブルの結果に起点の区分を適用し、他の起点の報酬へ区分が波及しない。 |
+| Vault区分 | 2種類のVaultだけにlategameを適用する。CatacombsとCitadelの構造物専用報酬・展示装備はdangerousとする。 |
+| 共有テーブル | 共有4件の直接抽選はordinaryとし、親のGLMに合流した結果は親の区分を適用する。 |
 | 展示装備 | 変換対象の額縁・防具立て装備は完成品だけとなり、所属構造物の金属候補に従う。 |
 | エンチャントと特殊データ | 未対応データと出自不明のエンチャント装備を保持する。途中品へエンチャントを移植しない。完成品の再抽選は元条件に従う。 |
 | 食品・種子 | 本文のID対応と個数を維持し、食品は置換先のTFC Componentで生成する。 |

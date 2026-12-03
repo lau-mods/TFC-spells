@@ -1,5 +1,6 @@
 package net.claustra01.tfcspells.gametest.loot;
 
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -12,6 +13,7 @@ import java.util.Set;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
 import io.redspace.ironsspellbooks.api.magic.SpellSelectionManager;
@@ -19,7 +21,7 @@ import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.claustra01.tfcspells.loot.EquipmentKind;
 import net.claustra01.tfcspells.loot.EquipmentRules;
-import net.claustra01.tfcspells.loot.LootProvenance;
+import net.claustra01.tfcspells.data.loot.LootProvenance;
 import net.claustra01.tfcspells.loot.RewardTier;
 import net.claustra01.tfcspells.loot.StructureRewardCatalog;
 import net.claustra01.tfcspells.loot.StructureRewardConverter;
@@ -92,32 +94,49 @@ public final class LootGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void target_containers_and_routes(GameTestHelper helper) {
+    public static void target_containers_and_routes(GameTestHelper helper) throws IOException {
         ResourceManager resources = helper.getLevel().getServer().getResourceManager();
-        helper.assertTrue(resources.getResource(id("tfcspells", "loot_modifiers/structure_rewards.json")).isPresent(),
-                "The structure reward modifier definition must be loaded");
-        helper.assertTrue(resources.getResource(id("neoforge", "loot_modifiers/global_loot_modifiers.json")).isPresent(),
-                "The global loot modifier entry list must be loaded");
 
         Set<ResourceKey<LootTable>> expected = expectedTargetTables();
         helper.assertTrue(StructureRewardCatalog.tables().keySet().equals(expected),
                 "The catalog must contain exactly the target structure tables");
+        Set<String> modifierIds = new HashSet<>();
         for (ResourceKey<LootTable> table : expected) {
-            helper.assertTrue(StructureRewardCatalog.tierFor(table) != null,
-                    table.location() + " must be registered as a target loot table");
-        }
-        Set<ResourceKey<LootTable>> queried = StructureRewardCatalog.queriedLootTables();
-        for (ResourceKey<LootTable> table : queried) {
             helper.assertTrue(resources.getResource(lootTableFile(table)).isPresent(),
                     table.location() + " must exist as a loaded loot table");
+            ResourceLocation tableId = table.location();
+            String path = tableId.getNamespace() + "/" + tableId.getPath();
+            modifierIds.add("tfcspells:" + path);
+            try (var reader = resources.openAsReader(id("tfcspells", "loot_modifiers/" + path + ".json"))) {
+                JsonObject modifier = JsonParser.parseReader(reader).getAsJsonObject();
+                JsonArray conditions = modifier.getAsJsonArray("conditions");
+                helper.assertTrue(conditions.size() == 1, "A per-table GLM must have one table condition");
+                JsonObject condition = conditions.get(0).getAsJsonObject();
+                helper.assertTrue(condition.get("condition").getAsString().equals("neoforge:loot_table_id")
+                                && condition.get("loot_table_id").getAsString().equals(tableId.toString()),
+                        "The GLM must match exactly " + tableId);
+                RewardTier tier = StructureRewardCatalog.tierFor(table);
+                helper.assertTrue(modifier.has("profile")
+                                && modifier.get("profile").getAsString().equals(tier.getSerializedName()),
+                        "Incorrect GLM profile for " + tableId);
+            }
         }
-        helper.assertTrue(!queried.contains(lootTable("minecraft", "chests/simple_dungeon")),
+        try (var reader = resources.openAsReader(id("neoforge", "loot_modifiers/global_loot_modifiers.json"))) {
+            JsonObject modifiers = JsonParser.parseReader(reader).getAsJsonObject();
+            JsonArray entries = modifiers.getAsJsonArray("entries");
+            Set<String> registered = new HashSet<>();
+            entries.forEach(entry -> registered.add(entry.getAsString()));
+            helper.assertTrue(!modifiers.get("replace").getAsBoolean()
+                            && entries.size() == modifierIds.size() && registered.equals(modifierIds),
+                    "The GLM list must contain exactly one definition per target table and preserve other mods' GLMs");
+        }
+        helper.assertTrue(!expected.contains(lootTable("minecraft", "chests/simple_dungeon")),
                 "Vanilla structure loot must not be queried");
-        helper.assertTrue(!queried.contains(lootTable("irons_spellbooks", "chests/bookshelf_loot")),
+        helper.assertTrue(!expected.contains(lootTable("irons_spellbooks", "chests/bookshelf_loot")),
                 "A bookshelf block drop must not be queried");
-        helper.assertTrue(!queried.contains(lootTable("irons_spellbooks", "chests/magic_bookshelf_loot")),
+        helper.assertTrue(!expected.contains(lootTable("irons_spellbooks", "chests/magic_bookshelf_loot")),
                 "A magic bookshelf block drop must not be queried");
-        helper.assertTrue(!queried.contains(lootTable("irons_spellbooks", "chests/trial_chambers/additional_trial_chest_loot")),
+        helper.assertTrue(!expected.contains(lootTable("irons_spellbooks", "chests/trial_chambers/additional_trial_chest_loot")),
                 "Additional vanilla trial chamber loot must not be queried");
 
         for (ResourceKey<LootTable> table : expected) {
@@ -201,7 +220,7 @@ public final class LootGameTests {
     @GameTest(template = TEMPLATE)
     public static void original_rolls_and_counts(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        JsonObject counts = LootProvenance.rawTable(server, testTable("counts"));
+        JsonObject counts = readLootTable(server, testTable("counts"));
         helper.assertTrue(counts != null && counts.has("pools"), "The generated source table must exist");
         JsonArray pools = counts.getAsJsonArray("pools");
         helper.assertTrue(pools.size() == 2, "The source table must keep both pools");
@@ -681,11 +700,11 @@ public final class LootGameTests {
         MinecraftServer server = helper.getLevel().getServer();
         ResourceLocation sword = ResourceLocation.withDefaultNamespace("iron_sword");
         ResourceKey<LootTable> knownTable = testTable("enchanted_sword");
-        JsonObject known = LootProvenance.enchantments(LootProvenance.rawTable(server, knownTable)).get(sword);
+        JsonObject known = LootProvenance.enchantments(readLootTable(server, knownTable)).get(sword);
         helper.assertTrue(known != null, "A single enchant entry must provide a known source");
         helper.assertTrue(known.get("function").getAsString().equals("minecraft:enchant_with_levels"),
                 "The known source must retain its enchant condition");
-        helper.assertTrue(!LootProvenance.enchantments(LootProvenance.rawTable(server, testTable("ambiguous_sword")))
+        helper.assertTrue(!LootProvenance.enchantments(readLootTable(server, testTable("ambiguous_sword")))
                         .containsKey(sword),
                 "Two source conditions for the same item must be ambiguous");
         var function = LootItemFunctions.ROOT_CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, server.registryAccess()), known)
@@ -743,18 +762,29 @@ public final class LootGameTests {
     @GameTest(template = TEMPLATE)
     public static void shared_table_and_raw_origin(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        String shared = nestedTable(LootProvenance.rawTable(server, testTable("ordinary_parent")));
-        String vaultShared = nestedTable(LootProvenance.rawTable(server, testTable("vault_parent")));
+        String shared = nestedTable(readLootTable(server, testTable("ordinary_parent")));
+        String vaultShared = nestedTable(readLootTable(server, testTable("vault_parent")));
         helper.assertTrue("tfcspells:test/shared_pool".equals(shared) && shared.equals(vaultShared),
                 "Both parents must reference the same shared table");
         helper.assertTrue(StructureRewardCatalog.tierFor(testTable("shared_pool")) == null,
-                "A shared table must not carry a fixed tier");
-        helper.assertTrue(!StructureRewardCatalog.queriedLootTables().contains(testTable("shared_pool")),
-                "A test shared table must not be registered as a conversion origin");
-        helper.assertTrue(StructureRewardCatalog.tierFor(ominousProjectiles()) == null,
-                "The shared Ancient Battleground spawner table must not carry a fixed tier");
-        helper.assertTrue(StructureRewardCatalog.queriedLootTables().contains(ominousProjectiles()),
-                "The shared Ancient Battleground spawner table must still be converted through its parent route");
+                "The test-only raw pool must not be registered as a conversion origin");
+        for (String path : List.of("chests/component_storage", "chests/filler_storage_loot", "chests/generic_magic_treasure",
+                "spawners/ancient_battleground/ominous_projectiles")) {
+            ResourceLocation table = id("irons_spellbooks", path);
+            var context = new LootContext.Builder(
+                    new LootParams.Builder(helper.getLevel()).create(LootContextParamSets.EMPTY))
+                    .withQueriedLootTableId(table)
+                    .withOptionalRandomSource(RandomSource.create(0x5A4E5L))
+                    .create(java.util.Optional.empty());
+            Set<ResourceLocation> metals = new HashSet<>();
+            for (int sample = 0; sample < 128; sample++) {
+                var output = CommonHooks.modifyLoot(table, new ObjectArrayList<>(List.of(new ItemStack(Items.IRON_INGOT))),
+                        context);
+                metals.add(itemId(output.getFirst()));
+            }
+            helper.assertTrue(metals.equals(metalIds("copper", "bronze", "bismuth_bronze", "black_bronze", "wrought_iron")),
+                    table + " must use the ordinary profile even with no loot origin");
+        }
         helper.assertTrue(StructureRewardCatalog.tierForStructure(id("irons_spellbooks", "ancient_battleground"))
                 == RewardTier.ORDINARY, "Ancient Battleground must resolve to ordinary");
         helper.assertTrue(StructureRewardCatalog.tierForStructure(id("irons_spellbooks", "citadel"))
@@ -1096,7 +1126,9 @@ public final class LootGameTests {
                 "chests/citadel/rampart_chest", "chests/citadel/rampart_supplies",
                 "chests/citadel/spawner_reward",
                 "spawners/catacombs/ominous_zombie_spawner", "spawners/catacombs/regular_zombie_spawner",
-                "chests/catacombs/dead_king_vault", "chests/citadel/citadel_vault");
+                "chests/catacombs/dead_king_vault", "chests/citadel/citadel_vault",
+                "chests/component_storage", "chests/filler_storage_loot", "chests/generic_magic_treasure",
+                "spawners/ancient_battleground/ominous_projectiles");
         return tables;
     }
 
@@ -1134,12 +1166,16 @@ public final class LootGameTests {
         return lootTable("irons_spellbooks", "chests/citadel/citadel_vault");
     }
 
-    private static ResourceKey<LootTable> ominousProjectiles() {
-        return lootTable("irons_spellbooks", "spawners/ancient_battleground/ominous_projectiles");
-    }
-
     private static ResourceKey<LootTable> testTable(String path) {
         return lootTable("tfcspells", "test/" + path);
+    }
+
+    private static JsonObject readLootTable(MinecraftServer server, ResourceKey<LootTable> table) {
+        try (var reader = server.getResourceManager().openAsReader(lootTableFile(table))) {
+            return JsonParser.parseReader(reader).getAsJsonObject();
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to read loot table " + table.location(), exception);
+        }
     }
 
     private static ResourceLocation lootTableFile(ResourceKey<LootTable> table) {

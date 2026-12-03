@@ -1,8 +1,5 @@
 package net.claustra01.tfcspells.data.loot;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,23 +7,17 @@ import java.util.concurrent.CompletableFuture;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
-import net.claustra01.tfcspells.loot.LootProvenance;
-import net.claustra01.tfcspells.loot.StructureRewardCatalog;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.fml.ModList;
 
-public final class LootDataProvider implements DataProvider {
+public final class LootGameTestData implements DataProvider {
     private final PackOutput.PathProvider lootTables;
-    private final PackOutput.PathProvider lootModifiers;
 
-    public LootDataProvider(PackOutput output) {
+    public LootGameTestData(PackOutput output) {
         this.lootTables = output.createPathProvider(PackOutput.Target.DATA_PACK, "loot_table");
-        this.lootModifiers = output.createPathProvider(PackOutput.Target.DATA_PACK, "loot_modifiers");
     }
 
     @Override
@@ -38,14 +29,12 @@ public final class LootDataProvider implements DataProvider {
         writes.add(save(output, lootTables.json(id("tfcspells", "test/vault_parent")), parent()));
         writes.add(save(output, lootTables.json(id("tfcspells", "test/enchanted_sword")), enchantedSword(false)));
         writes.add(save(output, lootTables.json(id("tfcspells", "test/ambiguous_sword")), enchantedSword(true)));
-        writes.add(save(output, lootModifiers.json(id("tfcspells", "structure_rewards")), modifier()));
-        writes.add(save(output, lootModifiers.json(id("neoforge", "global_loot_modifiers")), globalModifiers()));
         return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
     }
 
     @Override
     public String getName() {
-        return "TFCSpells loot data";
+        return "TFCSpells loot GameTest data";
     }
 
     private static CompletableFuture<?> save(CachedOutput output, Path path, JsonObject json) {
@@ -128,47 +117,6 @@ public final class LootDataProvider implements DataProvider {
             return table(array(pool(1, array(sword, other))));
         }
         return table(array(pool(1, array(sword))));
-    }
-
-    private static JsonObject modifier() {
-        JsonObject condition = new JsonObject();
-        condition.addProperty("condition", "tfcspells:target_structure_reward");
-        JsonObject modifier = new JsonObject();
-        modifier.addProperty("type", "tfcspells:structure_rewards");
-        modifier.add("conditions", array(condition));
-        JsonObject enchantments = new JsonObject();
-        StructureRewardCatalog.queriedLootTables().stream().map(key -> key.location()).sorted().forEach(table -> {
-            JsonObject functions = new JsonObject();
-            LootProvenance.enchantments(originalTable(table))
-                    .forEach((item, function) -> functions.add(item.toString(), function));
-            if (!functions.isEmpty()) {
-                enchantments.add(table.toString(), functions);
-            }
-        });
-        modifier.add("enchantments", enchantments);
-        return modifier;
-    }
-
-    private static JsonObject originalTable(ResourceLocation table) {
-        var mod = ModList.get().getModFileById(table.getNamespace());
-        if (mod == null) {
-            throw new IllegalStateException("Missing source mod for " + table);
-        }
-        Path path = mod.getFile().findResource("data", table.getNamespace(), "loot_table", table.getPath() + ".json");
-        try (Reader reader = Files.newBufferedReader(path)) {
-            return JsonParser.parseReader(reader).getAsJsonObject();
-        } catch (IOException exception) {
-            throw new IllegalStateException("Unable to read source loot table " + table, exception);
-        }
-    }
-
-    private static JsonObject globalModifiers() {
-        JsonObject modifiers = new JsonObject();
-        modifiers.addProperty("replace", false);
-        JsonArray entries = new JsonArray();
-        entries.add("tfcspells:structure_rewards");
-        modifiers.add("entries", entries);
-        return modifiers;
     }
 
     private static JsonObject table(JsonArray pools) {

@@ -1,0 +1,10 @@
+{
+  "type": "tfcspells:structure_loot_replacement",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "irons_spellbooks:chests/mangrove_hut/potion_ingredient_storage"
+    }
+  ],
+  "profile": "ordinary"
+}

@@ -63,7 +63,8 @@
 - 対象 LootTable の呪文付き鉄剣・ダイヤ剣・ネザライト剣は、順に錬鉄・鋼・黒鋼の完成剣へ固定置換し、`irons_spellbooks:spell_container` を引き継ぐ。他の未対応 Component や出自不明の通常エンチャントがあるスタックは保護する。
 - 鉄ナゲットは小鉱石、生鉄は高品位鉱石を出力する。どちらも赤鉄鉱・磁鉄鉱・褐鉄鉱から各1/3でスタックごとに選び、個数を維持する。
 - `minecraft:wheat` は `tfc:food/wheat`、`minecraft:torch` は `tfc:torch` に固定置換する。釣竿は `tfc:metal/fishing_rod/<metal>` の完成品に置換する。候補は ordinary が銅・青銅・ビスマス青銅・黒青銅、dangerous が錬鉄、lategame が鋼。
-- `runData` は Iron’s の元 LootTable のエンチャント関数をテーブルIDとアイテムIDごとにGLMへ生成する。Iron’s の対象テーブルを更新したら再生成する。実行時は LootContext を引き継ぎ、完成品に元の関数を適用する。関数が一意に定まらない装備は元の状態を保持する。
+- `runData` は Iron’s の対象LootTable 40件に個別のGLMを生成する。各定義は `neoforge:loot_table_id`、`profile`、該当するエンチャント関数を持つ。基準版の共有4件にはいずれもordinaryの参照元があり、直接抽選ではordinaryを使う。親のGLMへ合流するRaw出力は親の区分とする。
+- Iron’s の対象テーブルを更新したらGLMを再生成する。実行時は LootContext を引き継ぎ、完成品に元の関数を適用する。関数が一意に定まらない装備は元の状態を保持する。
 
 ## ローカル環境の準備
 

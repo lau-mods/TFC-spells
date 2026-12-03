@@ -17,27 +17,25 @@ import net.neoforged.neoforge.common.loot.LootModifier;
 
 public final class StructureRewardLootModifier extends LootModifier {
     public static final MapCodec<StructureRewardLootModifier> CODEC = RecordCodecBuilder.mapCodec(instance ->
-            codecStart(instance).and(Codec.unboundedMap(ResourceLocation.CODEC,
-                            Codec.unboundedMap(ResourceLocation.CODEC, LootItemFunctions.ROOT_CODEC))
-                    .optionalFieldOf("enchantments", Map.of()).forGetter(modifier -> modifier.enchantments))
+            codecStart(instance).and(instance.group(
+                    RewardTier.CODEC.fieldOf("profile").forGetter(modifier -> modifier.profile),
+                    Codec.unboundedMap(ResourceLocation.CODEC, LootItemFunctions.ROOT_CODEC)
+                            .optionalFieldOf("enchantments", Map.of()).forGetter(modifier -> modifier.enchantments)))
                     .apply(instance, StructureRewardLootModifier::new));
 
-    private final Map<ResourceLocation, Map<ResourceLocation, LootItemFunction>> enchantments;
+    private final RewardTier profile;
+    private final Map<ResourceLocation, LootItemFunction> enchantments;
 
-    private StructureRewardLootModifier(
-            LootItemCondition[] conditions, Map<ResourceLocation, Map<ResourceLocation, LootItemFunction>> enchantments) {
+    public StructureRewardLootModifier(
+            LootItemCondition[] conditions, RewardTier profile, Map<ResourceLocation, LootItemFunction> enchantments) {
         super(conditions);
+        this.profile = profile;
         this.enchantments = Map.copyOf(enchantments);
     }
 
     @Override
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
-        RewardTier tier = StructureRewardCatalog.tierFor(context);
-        if (tier == null) {
-            return generatedLoot;
-        }
-        return StructureRewardConverter.convert(
-                generatedLoot, tier, context, enchantments.getOrDefault(context.getQueriedLootTableId(), Map.of()));
+        return StructureRewardConverter.convert(generatedLoot, profile, context, enchantments);
     }
 
     @Override
