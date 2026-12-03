@@ -48,11 +48,13 @@ public final class FixedRewards {
         replacements.put(Items.BAKED_POTATO, "food/baked_potato");
         replacements.put(Items.BEETROOT, "food/beet");
         replacements.put(Items.BREAD, "food/wheat_bread");
+        replacements.put(Items.WHEAT, "food/wheat");
         replacements.put(Items.DRIED_KELP, "food/dried_kelp");
         replacements.put(Items.WHEAT_SEEDS, "seeds/wheat");
         replacements.put(Items.BEETROOT_SEEDS, "seeds/beet");
         replacements.put(Items.PUMPKIN_SEEDS, "seeds/pumpkin");
         replacements.put(Items.MELON_SEEDS, "seeds/melon");
+        replacements.put(Items.TORCH, "torch");
         return Map.copyOf(replacements);
     }
 }

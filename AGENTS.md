@@ -58,6 +58,12 @@
 - 石材と木材は形態を保ったTFCブロックへ変換し、共通する有効なBlockState値を引き継ぐ。未知のブロック、Iron's固有設備、金属ブロック、氷雪と維持対象設備は変更しない。炉3種だけは向きの軸を保った空の`tfc:firepit`へ変換する。
 - `runData`は構造物バイオームタグ、GameTest用空テンプレート、16パターンのE2E固定シーンを`src/generated/resources`へ生成する。GameTestのJUnit XMLは`run/build/test-results/gametest/TEST-tfcspells.xml`へ出力する。
 
+## F-003 戦利品
+
+- 鉄ナゲットは小鉱石、生鉄は高品位鉱石を出力する。どちらも赤鉄鉱・磁鉄鉱・褐鉄鉱から各1/3でスタックごとに選び、個数を維持する。
+- `minecraft:wheat` は `tfc:food/wheat`、`minecraft:torch` は `tfc:torch` に固定置換する。釣竿は `tfc:metal/fishing_rod/<metal>` の完成品に置換する。候補は ordinary が銅・青銅・ビスマス青銅・黒青銅、dangerous が錬鉄、lategame が鋼。
+- `runData` は Iron’s の元 LootTable のエンチャント関数をテーブルIDとアイテムIDごとにGLMへ生成する。Iron’s の対象テーブルを更新したら再生成する。実行時は LootContext を引き継ぎ、完成品に元の関数を適用する。関数が一意に定まらない装備は元の状態を保持する。
+
 ## ローカル環境の準備
 
 リポジトリ root で以下を設定する。Apple Silicon では arm64 の Java 21 を使用する。

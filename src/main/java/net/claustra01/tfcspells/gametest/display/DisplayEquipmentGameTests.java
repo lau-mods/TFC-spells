@@ -41,7 +41,10 @@ import net.minecraft.world.item.enchantment.ItemEnchantments.Mutable;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -451,7 +454,11 @@ public final class DisplayEquipmentGameTests {
             RandomSource random) {
         ObjectArrayList<ItemStack> loot = new ObjectArrayList<>();
         loot.add(stack);
-        return StructureRewardConverter.convert(loot, tier, random, helper.getLevel().getServer(), table);
+        var context = new LootContext.Builder(new LootParams.Builder(helper.getLevel()).create(LootContextParamSets.EMPTY))
+                .withOptionalRandomSource(random)
+                .withQueriedLootTableId(table.location())
+                .create(java.util.Optional.empty());
+        return StructureRewardConverter.convert(loot, tier, context, Map.of());
     }
 
     private static ResourceLocation structure(String path) {

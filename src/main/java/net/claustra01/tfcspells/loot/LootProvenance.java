@@ -2,11 +2,14 @@ package net.claustra01.tfcspells.loot;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 
 import javax.annotation.Nullable;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -16,10 +19,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 public final class LootProvenance {
+    private static final Set<String> ENCHANTMENT_FUNCTIONS = Set.of(
+            "minecraft:enchant_with_levels", "minecraft:enchant_randomly", "minecraft:set_enchantments");
+
     private LootProvenance() {
     }
 
@@ -36,45 +41,44 @@ public final class LootProvenance {
                 .orElse(null);
     }
 
-    /**
-     * Returns the enchantment function that generated the item when exactly one entry for
-     * that item exists in the source table. Several entries make the provenance ambiguous.
-     */
-    @Nullable
-    public static JsonObject enchantSource(MinecraftServer server, ResourceKey<LootTable> table, Item item) {
-        JsonObject source = rawTable(server, table);
-        if (source == null || !source.has("pools")) {
-            return null;
-        }
-        String itemId = BuiltInRegistries.ITEM.getKey(item).toString();
-        List<JsonObject> entries = new ArrayList<>();
+    /** Collects the original function when every enchanted entry for an equipment item agrees. */
+    public static Map<ResourceLocation, JsonObject> enchantments(JsonObject source) {
+        Map<ResourceLocation, Set<JsonArray>> candidates = new TreeMap<>();
         for (JsonElement pool : source.getAsJsonArray("pools")) {
-            if (!pool.getAsJsonObject().has("entries")) {
-                continue;
-            }
-            for (JsonElement entry : pool.getAsJsonObject().getAsJsonArray("entries")) {
-                JsonObject object = entry.getAsJsonObject();
-                if (object.has("name") && object.get("name").getAsString().equals(itemId)) {
-                    entries.add(object);
-                }
-            }
+            pool.getAsJsonObject().getAsJsonArray("entries")
+                    .forEach(entry -> collect(entry.getAsJsonObject(), candidates));
         }
-        if (entries.size() != 1 || !entries.getFirst().has("functions")) {
-            return null;
-        }
-        for (JsonElement function : entries.getFirst().getAsJsonArray("functions")) {
-            JsonObject object = function.getAsJsonObject();
-            if (object.has("function") && isEnchantFunction(object.get("function").getAsString())) {
-                return object;
+        Map<ResourceLocation, JsonObject> result = new TreeMap<>();
+        candidates.forEach((item, functions) -> {
+            if (functions.size() == 1 && functions.iterator().next().size() == 1) {
+                result.put(item, functions.iterator().next().get(0).getAsJsonObject());
             }
-        }
-        return null;
+        });
+        return result;
     }
 
-    private static boolean isEnchantFunction(String function) {
-        return function.equals("minecraft:enchant_with_levels")
-                || function.equals("minecraft:enchant_randomly")
-                || function.equals("minecraft:set_enchantments");
+    private static void collect(JsonObject entry, Map<ResourceLocation, Set<JsonArray>> candidates) {
+        if (entry.has("children")) {
+            entry.getAsJsonArray("children").forEach(child -> collect(child.getAsJsonObject(), candidates));
+        }
+        if (!entry.get("type").getAsString().equals("minecraft:item") || !entry.has("functions")) {
+            return;
+        }
+        ResourceLocation item = ResourceLocation.parse(entry.get("name").getAsString());
+        if (EquipmentRules.kind(BuiltInRegistries.ITEM.get(item)) == null) {
+            return;
+        }
+
+        JsonArray functions = new JsonArray();
+        for (JsonElement function : entry.getAsJsonArray("functions")) {
+            JsonObject object = function.getAsJsonObject();
+            if (ENCHANTMENT_FUNCTIONS.contains(object.get("function").getAsString())) {
+                functions.add(object);
+            }
+        }
+        if (!functions.isEmpty()) {
+            candidates.computeIfAbsent(item, ignored -> new HashSet<>()).add(functions);
+        }
     }
 
     @Nullable

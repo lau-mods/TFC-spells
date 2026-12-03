@@ -27,6 +27,8 @@ public final class ResourceRewards {
             "gem/topaz");
     private static final List<String> SMALL_IRON_ORES = List.of(
             "ore/small_hematite", "ore/small_magnetite", "ore/small_limonite");
+    private static final List<String> RICH_IRON_ORES = List.of(
+            "ore/rich_hematite", "ore/rich_magnetite", "ore/rich_limonite");
     private static final List<Candidate> COALS = List.of(
             new Candidate("minecraft", "charcoal"),
             new Candidate("tfc", "ore/bituminous_coal"),
@@ -66,6 +68,9 @@ public final class ResourceRewards {
         }
         if (input == Items.IRON_NUGGET) {
             return replace(stack, "tfc", pick(SMALL_IRON_ORES, random));
+        }
+        if (input == Items.RAW_IRON) {
+            return replace(stack, "tfc", pick(RICH_IRON_ORES, random));
         }
         if (input == Items.GOLD_NUGGET) {
             return replace(stack, "tfc", "ore/small_native_gold");

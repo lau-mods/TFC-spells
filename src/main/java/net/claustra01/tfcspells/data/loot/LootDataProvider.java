@@ -1,5 +1,8 @@
 package net.claustra01.tfcspells.data.loot;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -7,11 +10,15 @@ import java.util.concurrent.CompletableFuture;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
+import net.claustra01.tfcspells.loot.LootProvenance;
+import net.claustra01.tfcspells.loot.StructureRewardCatalog;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.fml.ModList;
 
 public final class LootDataProvider implements DataProvider {
     private final PackOutput.PathProvider lootTables;
@@ -116,10 +123,9 @@ public final class LootDataProvider implements DataProvider {
         enchant.addProperty("treasure", true);
         sword.add("functions", array(enchant));
         if (ambiguous) {
-            JsonObject plain = new JsonObject();
-            plain.addProperty("type", "minecraft:item");
-            plain.addProperty("name", "minecraft:iron_sword");
-            return table(array(pool(1, array(sword, plain))));
+            JsonObject other = sword.deepCopy();
+            other.getAsJsonArray("functions").get(0).getAsJsonObject().addProperty("levels", 30);
+            return table(array(pool(1, array(sword, other))));
         }
         return table(array(pool(1, array(sword))));
     }
@@ -130,7 +136,30 @@ public final class LootDataProvider implements DataProvider {
         JsonObject modifier = new JsonObject();
         modifier.addProperty("type", "tfcspells:structure_rewards");
         modifier.add("conditions", array(condition));
+        JsonObject enchantments = new JsonObject();
+        StructureRewardCatalog.queriedLootTables().stream().map(key -> key.location()).sorted().forEach(table -> {
+            JsonObject functions = new JsonObject();
+            LootProvenance.enchantments(originalTable(table))
+                    .forEach((item, function) -> functions.add(item.toString(), function));
+            if (!functions.isEmpty()) {
+                enchantments.add(table.toString(), functions);
+            }
+        });
+        modifier.add("enchantments", enchantments);
         return modifier;
+    }
+
+    private static JsonObject originalTable(ResourceLocation table) {
+        var mod = ModList.get().getModFileById(table.getNamespace());
+        if (mod == null) {
+            throw new IllegalStateException("Missing source mod for " + table);
+        }
+        Path path = mod.getFile().findResource("data", table.getNamespace(), "loot_table", table.getPath() + ".json");
+        try (Reader reader = Files.newBufferedReader(path)) {
+            return JsonParser.parseReader(reader).getAsJsonObject();
+        } catch (IOException exception) {
+            throw new IllegalStateException("Unable to read source loot table " + table, exception);
+        }
     }
 
     private static JsonObject globalModifiers() {

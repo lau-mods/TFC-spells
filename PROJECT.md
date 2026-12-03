@@ -501,7 +501,7 @@ LootTableを通さず容器へ固定配置されたItemStackの一括変換は�
 | `tfc:gem/sapphire` | サファイアとする。 |
 | `tfc:gem/topaz` | トパーズとする。 |
 
-**金属と小鉱石**
+**金属と鉱石**
 
 表中の`<metal>`は、構造物・報酬経路の区分に対応する汎用インゴット候補から選択する。
 
@@ -510,6 +510,7 @@ LootTableを通さず容器へ固定配置されたItemStackの一括変換は�
 | `minecraft:iron_ingot`、`minecraft:gold_ingot`、`minecraft:copper_ingot` | `tfc:metal/ingot/<metal>`へ変換する。 |
 | `minecraft:iron_block`、`minecraft:gold_block`、`minecraft:copper_block` | `tfc:metal/double_ingot/<metal>`へ変換する。 |
 | `minecraft:iron_nugget` | `tfc:ore/small_hematite`、`tfc:ore/small_magnetite`、`tfc:ore/small_limonite`から各1/3で選択する。 |
+| `minecraft:raw_iron` | `tfc:ore/rich_hematite`、`tfc:ore/rich_magnetite`、`tfc:ore/rich_limonite`から各1/3で選択する。 |
 | `minecraft:gold_nugget` | `tfc:ore/small_native_gold`へ固定置換する。 |
 | `minecraft:chain` | `tfc:metal/chain/wrought_iron`へ固定置換する。 |
 
@@ -577,6 +578,7 @@ LootTableを通さず容器へ固定配置されたItemStackの一括変換は�
 | `minecraft:baked_potato` | `tfc:food/baked_potato` |
 | `minecraft:beetroot` | `tfc:food/beet` |
 | `minecraft:bread` | `tfc:food/wheat_bread` |
+| `minecraft:wheat` | `tfc:food/wheat` |
 | `minecraft:dried_kelp` | `tfc:food/dried_kelp` |
 
 置換先は新しいTFC食品として生成し、個数を維持する。腐敗・栄養に関するComponentは置換先の既定状態を使用する。元食品から未対応のComponentを複製しない。
@@ -600,7 +602,7 @@ LootTableを通さず容器へ固定配置されたItemStackの一括変換は�
 
 対象は実在するバニラの道具・武器・防具IDに限定する。道具の素材は`wooden`、`stone`、`golden`、`iron`、`diamond`、`netherite`とする。防具の素材は`leather`、`chainmail`、`golden`、`iron`、`diamond`、`netherite`とする。
 
-カメの甲羅などの特殊装備やIron’s固有装備を、ID末尾が似ているという理由だけで変換しない。ハサミ、盾、および鉄・金・ダイヤモンドの馬鎧は、下表に従って扱う。革の馬鎧は変換対象に追加しない。
+カメの甲羅などの特殊装備やIron’s固有装備を、ID末尾が似ているという理由だけで変換しない。ハサミ、盾、釣竿、および鉄・金・ダイヤモンドの馬鎧は、下表に従って扱う。革の馬鎧は変換対象に追加しない。
 
 **加工状態と形状**
 
@@ -620,6 +622,7 @@ LootTableを通さず容器へ固定配置されたItemStackの一括変換は�
 | ハサミ | 加工途中品を使用しない。 | `shears`を使用する。 |
 | 盾 | 加工途中品を使用しない。 | `shield`を使用する。 |
 | 鉄・金・ダイヤモンドの馬鎧 | 加工途中品を使用しない。 | `horse_armor`を使用する。 |
+| `minecraft:fishing_rod` | 加工途中品を使用しない。 | `fishing_rod`を使用する。 |
 
 ツルハシ・斧・クワでは、途中品の各形状が1/3、完成品の各形状が1/6となる。剣では、途中品の各形状が2/9、完成品の各形状が1/9となる。シャベルと各防具部位では、途中品2/3・完成品1/3となる。複数の金属候補がある場合は、この形状確率に金属の選択確率を掛ける。
 
@@ -685,11 +688,11 @@ Expected Result:
 
 宝石は記載の9種を各1/9で選ぶ。インゴットとダブルインゴットは各区分の汎用金属候補と確率に従う。金属ブロック1個はダブルインゴット1個であり、9個へ分解しない。lategameの金インゴット5個は鋼5個または黒鋼5個となる。赤鋼・青鋼や別形態を混ぜず、黒鋼の追加報酬枠を作らない。
 
-##### AC-F003-005: 小鉱石と石炭類とその他資材
+##### AC-F003-005: 鉱石と石炭類とその他資材
 
 Preconditions:
 
-鉄・金ナゲット、chain、coal、charcoal、crying_obsidian、quartzを対象報酬として用意する。
+鉄・金ナゲット、生鉄、chain、松明、coal、charcoal、crying_obsidian、quartzを対象報酬として用意する。
 
 Action:
 
@@ -697,13 +700,13 @@ Descriptionに記載した全分岐へ変換を適用する。
 
 Expected Result:
 
-鉄ナゲットは小鉱石3種を各1/3、金ナゲットとchainは固定出力となる。石炭類は4候補を各1/4、その他資材は7候補を各1/7とする。黒鉛はtfc:ore/graphiteとし、黒鉛粉末や別カテゴリの候補を混ぜない。独立した追加報酬を作らない。
+鉄ナゲットは小鉱石3種を各1/3、生鉄は高品位鉄鉱石3種を各1/3とする。金ナゲット、chain、松明は固定出力となる。石炭類は4候補を各1/4、その他資材は7候補を各1/7とする。黒鉛はtfc:ore/graphiteとし、黒鉛粉末や別カテゴリの候補を混ぜない。独立した追加報酬を作らない。
 
-##### AC-F003-006: 食品22件と種子4件の固定変換
+##### AC-F003-006: 食品23件と種子4件の固定変換
 
 Preconditions:
 
-Descriptionの食品22件、種子4件、および保持対象の金系食品・nether_wartを複数の報酬区分で用意する。
+Descriptionの食品23件、種子4件、および保持対象の金系食品・nether_wartを複数の報酬区分で用意する。
 
 Action:
 
@@ -717,7 +720,7 @@ Expected Result:
 
 Preconditions:
 
-規定のバニラ素材によるツルハシ・斧・クワ・剣・シャベル・各防具部位、ハサミ・盾・指定馬鎧を各区分で用意する。特殊Componentを持たず、エンチャントの保護判定に該当しないものを使用する。
+規定のバニラ素材によるツルハシ・斧・クワ・剣・シャベル・各防具部位、ハサミ・盾・釣竿・指定馬鎧を各区分で用意する。特殊Componentを持たず、エンチャントの保護判定に該当しないものを使用する。
 
 Action:
 
@@ -725,13 +728,13 @@ Action:
 
 Expected Result:
 
-Descriptionの全種類の対応表を満たす。途中品がある種類は途中品全体2/3・完成品全体1/3、分岐内は等確率、金属候補も該当区分の等確率とする。レギンスの途中品はunfinished_greavesとなる。途中品のないハサミ・盾・指定馬鎧は完成品だけとし、黒鋼装備を出力しない。
+Descriptionの全種類の対応表を満たす。途中品がある種類は途中品全体2/3・完成品全体1/3、分岐内は等確率、金属候補も該当区分の等確率とする。レギンスの途中品はunfinished_greavesとなる。途中品のないハサミ・盾・釣竿・指定馬鎧は完成品だけとし、黒鋼装備を出力しない。
 
 ##### AC-F003-008: 特殊装備と未定義アイテムの保持
 
 Preconditions:
 
-カメの甲羅、革の馬鎧、弓、クロスボウ、Iron’s固有装備・素材、未定義アイテム、raw_gold、骨粉、小麦、松明、ネザライト系素材を対象報酬経路に用意する。
+カメの甲羅、革の馬鎧、弓、クロスボウ、Iron’s固有装備・素材、未定義アイテム、raw_gold、骨粉、ネザライト系素材を対象報酬経路に用意する。
 
 Action:
 
@@ -739,7 +742,7 @@ Action:
 
 Expected Result:
 
-明示的な入力分類に該当しないものを元のItemStackのまま保持する。弓とクロスボウを相互変換せず、ナイフの入力分類や棒・板の推測分類を追加しない。YUNG’s独自の追加変換やIce and Fire専用規則を混入させない。
+明示的な入力分類に該当しないものを元のItemStackのまま保持する。弓とクロスボウを相互変換せず、ナイフの入力分類や棒・板の推測分類を追加しない。Ice and Fire専用規則を適用しない。
 
 ##### AC-F003-009: Componentの保護と既定性能
 
@@ -893,9 +896,9 @@ Iron’sの呪文データなど、変換が対応していない特殊Component
 
 加工途中品にはエンチャントを付与しない。`ENCHANTMENTS`と`STORED_ENCHANTMENTS`を加工途中品へ移植しない。
 
-元entryの`enchant_with_levels`などの生成条件を特定した場合は、完成品への置換後に元のレベル・条件でエンチャントを再抽選する。元装備のエンチャント一覧を単純にコピーせず、全構造物へ一律のエンチャントレベルを設定しない。
+元entryの`enchant_with_levels`などの生成条件は、データ生成時に依存ModのLootTableから抽出してテーブルIDとアイテムIDごとにGLMへ記録する。関数を一意に特定できる場合は、完成品への置換後に元のLootContextで関数を実行する。置換先でエンチャントが付かない場合は、その結果を採用する。
 
-同じ元アイテムが複数のentry条件から出現し、生成済みスタックから元の条件を特定しない場合は、そのエンチャント済み装備を保持する。エンチャントの出自が不明な装備を、途中品化によって無条件に処理する方法は採用しない。
+同じ元アイテムに異なるエンチャント関数が設定されている場合や、元の関数を特定できない場合は、そのエンチャント済み装備を保持する。
 
 処理順は、報酬経路と区分の特定、特殊報酬・未対応Component・出自不明エンチャントの保護、明示的な固定置換、装備分類による変換、資源分類による変換、対象外スタックの保持とする。食品・種子の固定置換にも同じ保護判定を先に適用する。
 
@@ -985,8 +988,8 @@ harnessの標準E2Eは新規のスーパーフラット環境を使用し、モ�
 | `AC-F003-002` | GameTest | 構造物別区分と2種類のVault |
 | `AC-F003-003` | GameTest | 元の抽選と個数の保持 |
 | `AC-F003-004` | GameTest | 宝石と汎用金属の全候補 |
-| `AC-F003-005` | GameTest | 小鉱石と石炭類とその他資材 |
-| `AC-F003-006` | GameTest | 食品22件と種子4件の固定変換 |
+| `AC-F003-005` | GameTest | 鉱石と石炭類とその他資材 |
+| `AC-F003-006` | GameTest | 食品23件と種子4件の固定変換 |
 | `AC-F003-007` | GameTest | 装備の種類と加工状態の全分岐 |
 | `AC-F003-008` | GameTest | 特殊装備と未定義アイテムの保持 |
 | `AC-F003-009` | GameTest | Componentの保護と既定性能 |
@@ -1049,7 +1052,7 @@ Priest House、設置金属ブロックのTFC化、未知の将来構造物の�
 
 Priest Houseの対応を再開する場合の主材候補として、石灰岩とトネリコ、大理石とシラカバの2組を記録する。これらは0.2.0で有効な16パターンに含めない。
 
-戦利品としての骨粉、原金、小麦、松明は、本文に変換規則がないため元のItemStackを保持する。参照するYUNG’sの実装に追加変換が存在しても、自動的には継承しない。Ice and Fire専用の素材ID・属性固定規則も導入しない。
+戦利品としての骨粉と原金は元のItemStackを保持する。小麦と松明には本文の固定置換を適用する。
 
 ### 実装と作業範囲の制約
 

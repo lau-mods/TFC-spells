@@ -12,6 +12,7 @@ import java.util.Set;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.claustra01.tfcspells.loot.EquipmentKind;
 import net.claustra01.tfcspells.loot.EquipmentRules;
@@ -32,6 +33,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.RandomSource;
@@ -52,6 +54,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctions;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
@@ -65,19 +68,19 @@ public final class LootGameTests {
     private static final String TEMPLATE = "empty";
     private static final Set<String> FINISHED_SHAPES = Set.of(
             "pickaxe", "propick", "axe", "saw", "hoe", "scythe", "sword", "javelin", "mace",
-            "shovel", "helmet", "chestplate", "greaves", "boots", "shears", "shield", "horse_armor");
+            "shovel", "helmet", "chestplate", "greaves", "boots", "shears", "shield", "horse_armor", "fishing_rod");
     private static final Set<Item> CONVERTIBLE_RESOURCES = Set.of(
             Items.DIAMOND, Items.EMERALD, Items.LAPIS_LAZULI, Items.AMETHYST_SHARD,
             Items.IRON_INGOT, Items.GOLD_INGOT, Items.COPPER_INGOT,
             Items.IRON_BLOCK, Items.GOLD_BLOCK, Items.COPPER_BLOCK,
-            Items.IRON_NUGGET, Items.GOLD_NUGGET, Items.CHAIN, Items.COAL,
+            Items.IRON_NUGGET, Items.RAW_IRON, Items.GOLD_NUGGET, Items.CHAIN, Items.COAL,
             Items.CRYING_OBSIDIAN, Items.QUARTZ,
             Items.PORKCHOP, Items.COOKED_PORKCHOP, Items.BEEF, Items.COOKED_BEEF,
             Items.CHICKEN, Items.COOKED_CHICKEN, Items.MUTTON, Items.COOKED_MUTTON,
             Items.RABBIT, Items.COOKED_RABBIT, Items.COD, Items.COOKED_COD,
             Items.SALMON, Items.COOKED_SALMON, Items.APPLE, Items.MELON_SLICE,
             Items.CARROT, Items.POTATO, Items.BAKED_POTATO, Items.BEETROOT,
-            Items.BREAD, Items.DRIED_KELP,
+            Items.BREAD, Items.DRIED_KELP, Items.WHEAT, Items.TORCH, Items.FISHING_ROD,
             Items.WHEAT_SEEDS, Items.BEETROOT_SEEDS, Items.PUMPKIN_SEEDS, Items.MELON_SEEDS);
 
     private LootGameTests() {
@@ -293,6 +296,22 @@ public final class LootGameTests {
         Map<ResourceLocation, Integer> ironNuggets = sample(helper, new ItemStack(Items.IRON_NUGGET), RewardTier.ORDINARY, mountainTower(), 900);
         helper.assertTrue(ironNuggets.keySet().equals(Set.of(tfc("ore/small_hematite"), tfc("ore/small_magnetite"),
                 tfc("ore/small_limonite"))), "Iron nuggets must use the three small iron ores");
+        Set<ResourceLocation> richIronOres = Set.of(tfc("ore/rich_hematite"), tfc("ore/rich_magnetite"),
+                tfc("ore/rich_limonite"));
+        for (RewardTier tier : RewardTier.values()) {
+            Map<ResourceLocation, Integer> counts = new LinkedHashMap<>();
+            RandomSource random = RandomSource.create(0xA02F1E40L);
+            for (int i = 0; i < 900; i++) {
+                var result = convert(helper, new ItemStack(Items.RAW_IRON, 4), tier, evokerFort(), random);
+                helper.assertTrue(result.size() == 1 && result.getFirst().getCount() == 4,
+                        "Raw iron must select one ore per source stack and keep its count");
+                counts.merge(itemId(result.getFirst()), 1, Integer::sum);
+            }
+            helper.assertTrue(counts.keySet().equals(richIronOres),
+                    "Raw iron must use the three rich iron ores in " + tier);
+            helper.assertTrue(counts.values().stream().allMatch(count -> count >= 240 && count <= 360),
+                    "Raw iron candidates must be equally likely in " + tier);
+        }
         assertSingle(helper, new ItemStack(Items.GOLD_NUGGET, 2), RewardTier.ORDINARY, mountainTower(), 31L,
                 "ore/small_native_gold", 2);
         assertSingle(helper, new ItemStack(Items.CHAIN, 2), RewardTier.ORDINARY, mountainTower(), 32L,
@@ -355,8 +374,9 @@ public final class LootGameTests {
         foods.put(Items.BAKED_POTATO, "food/baked_potato");
         foods.put(Items.BEETROOT, "food/beet");
         foods.put(Items.BREAD, "food/wheat_bread");
+        foods.put(Items.WHEAT, "food/wheat");
         foods.put(Items.DRIED_KELP, "food/dried_kelp");
-        helper.assertTrue(foods.size() == 22, "All twenty-two foods must be covered");
+        helper.assertTrue(foods.size() == 23, "All twenty-three foods must be covered");
 
         for (Entry<Item, String> entry : foods.entrySet()) {
             ItemStack input = new ItemStack((ItemLike) entry.getKey(), 3);
@@ -394,6 +414,10 @@ public final class LootGameTests {
             assertKept(helper, convert(helper, input, RewardTier.ORDINARY, mountainTower(), 42L), input, kept + " must be kept");
         }
 
+        for (RewardTier tier : RewardTier.values()) {
+            assertSingle(helper, new ItemStack(Items.TORCH, 5), tier, evokerFort(), 42L, "torch", 5);
+        }
+
         ItemStack named = new ItemStack(Items.APPLE, 1);
         named.set(DataComponents.CUSTOM_NAME, Component.literal("Loot Apple"));
         ObjectArrayList<ItemStack> namedResult = convert(helper, named, RewardTier.ORDINARY, mountainTower(), 43L);
@@ -427,6 +451,7 @@ public final class LootGameTests {
         inputs.put(Items.IRON_HORSE_ARMOR, EquipmentRules.kind(Items.IRON_HORSE_ARMOR));
         inputs.put(Items.GOLDEN_HORSE_ARMOR, EquipmentRules.kind(Items.GOLDEN_HORSE_ARMOR));
         inputs.put(Items.DIAMOND_HORSE_ARMOR, EquipmentRules.kind(Items.DIAMOND_HORSE_ARMOR));
+        inputs.put(Items.FISHING_ROD, EquipmentRules.kind(Items.FISHING_ROD));
 
         for (Entry<Item, EquipmentKind> entry : inputs.entrySet()) {
             helper.assertTrue(entry.getValue() != null, entry.getKey() + " must be classified as equipment");
@@ -510,8 +535,6 @@ public final class LootGameTests {
                 Items.CROSSBOW,
                 Items.RAW_GOLD,
                 Items.BONE_MEAL,
-                Items.WHEAT,
-                Items.TORCH,
                 Items.NETHERITE_INGOT,
                 Items.NETHERITE_SCRAP,
                 Items.ANCIENT_DEBRIS)) {
@@ -610,31 +633,41 @@ public final class LootGameTests {
     @GameTest(template = TEMPLATE)
     public static void enchant_provenance(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        JsonObject known = LootProvenance.enchantSource(server, testTable("enchanted_sword"), Items.IRON_SWORD);
+        ResourceLocation sword = ResourceLocation.withDefaultNamespace("iron_sword");
+        ResourceKey<LootTable> knownTable = testTable("enchanted_sword");
+        JsonObject known = LootProvenance.enchantments(LootProvenance.rawTable(server, knownTable)).get(sword);
         helper.assertTrue(known != null, "A single enchant entry must provide a known source");
         helper.assertTrue(known.get("function").getAsString().equals("minecraft:enchant_with_levels"),
                 "The known source must retain its enchant condition");
-        helper.assertTrue(LootProvenance.enchantSource(server, testTable("ambiguous_sword"), Items.IRON_SWORD) == null,
+        helper.assertTrue(!LootProvenance.enchantments(LootProvenance.rawTable(server, testTable("ambiguous_sword")))
+                        .containsKey(sword),
                 "Two source conditions for the same item must be ambiguous");
+        var function = LootItemFunctions.ROOT_CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, server.registryAccess()), known)
+                .getOrThrow();
 
         ItemStack enchanted = enchantedSword(helper);
         ItemEnchantments original = enchanted.get(DataComponents.ENCHANTMENTS);
         boolean sawFinished = false;
         boolean sawUnfinished = false;
         boolean rerolled = false;
-        RandomSource enchantRandom = RandomSource.create(0xE11C4A17L);
+        RandomSource seeds = RandomSource.create(0xE11C4A17L);
         for (int sample = 0; sample < 600; sample++) {
-            ObjectArrayList<ItemStack> result = convert(helper, enchanted, RewardTier.ORDINARY,
-                    testTable("enchanted_sword"), enchantRandom);
+            long seed = seeds.nextLong();
+            LootContext context = lootContext(helper, knownTable, RandomSource.create(seed));
+            ObjectArrayList<ItemStack> result = StructureRewardConverter.convert(
+                    new ObjectArrayList<>(List.of(enchanted)), RewardTier.ORDINARY, context, Map.of(sword, function));
             ItemStack output = result.getFirst();
             if (FINISHED_SHAPES.contains(shapeOf(output))) {
                 sawFinished = true;
-                ItemEnchantments outputEnchantments = output.get(DataComponents.ENCHANTMENTS);
-                helper.assertTrue(outputEnchantments != null && !outputEnchantments.isEmpty(),
-                        "A completed item with known provenance must be enchanted again");
-                if (!outputEnchantments.equals(original)) {
-                    rerolled = true;
-                }
+                LootContext expectedContext = lootContext(helper, knownTable, RandomSource.create(seed));
+                ItemStack fresh = StructureRewardConverter.convert(
+                        new ObjectArrayList<>(List.of(new ItemStack(Items.IRON_SWORD))),
+                        RewardTier.ORDINARY, expectedContext, Map.of()).getFirst();
+                var expected = function.apply(fresh, expectedContext);
+                helper.assertTrue(ItemStack.isSameItemSameComponents(output, expected),
+                        "A completed item must use exactly the original function on its replacement");
+                rerolled |= StructureRewardConverter.hasEnchantments(output)
+                        && !Objects.equals(output.get(DataComponents.ENCHANTMENTS), original);
             } else {
                 sawUnfinished = true;
                 ItemEnchantments unfinished = output.get(DataComponents.ENCHANTMENTS);
@@ -651,6 +684,13 @@ public final class LootGameTests {
         enchantedIngot.set(DataComponents.ENCHANTMENTS, original);
         assertKept(helper, convert(helper, enchantedIngot, RewardTier.ORDINARY, testTable("enchanted_sword"), 81L),
                 enchantedIngot, "Unknown enchanted non-equipment must be kept");
+        ResourceKey<LootTable> wall = lootTable("irons_spellbooks", "chests/catacombs/wall_loot");
+        ItemStack helmet = new ItemStack(Items.CHAINMAIL_HELMET);
+        helmet.set(DataComponents.ENCHANTMENTS, original);
+        var fromModifier = CommonHooks.modifyLoot(wall.location(), new ObjectArrayList<>(List.of(helmet)),
+                lootContext(helper, wall, RandomSource.create(82L)));
+        helper.assertTrue(itemId(fromModifier.getFirst()).getNamespace().equals("tfc"),
+                "The shipped GLM must load the generated function for Iron's enchanted chainmail helmet");
         helper.succeed();
     }
 
@@ -821,7 +861,7 @@ public final class LootGameTests {
             GameTestHelper helper, ItemStack stack, RewardTier tier, ResourceKey<LootTable> table, RandomSource random) {
         ObjectArrayList<ItemStack> loot = new ObjectArrayList<>();
         loot.add(stack);
-        return StructureRewardConverter.convert(loot, tier, random, helper.getLevel().getServer(), table);
+        return StructureRewardConverter.convert(loot, tier, lootContext(helper, table, random), Map.of());
     }
 
     private static LootParams lootParams(GameTestHelper helper) {

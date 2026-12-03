@@ -36,6 +36,7 @@ public final class EquipmentRules {
     private static final EquipmentKind SHEARS = new EquipmentKind(List.of(), List.of("shears"));
     private static final EquipmentKind SHIELD = new EquipmentKind(List.of(), List.of("shield"));
     private static final EquipmentKind HORSE_ARMOR = new EquipmentKind(List.of(), List.of("horse_armor"));
+    private static final EquipmentKind FISHING_ROD = new EquipmentKind(List.of(), List.of("fishing_rod"));
     private static final Map<Item, EquipmentKind> KINDS = createKinds();
 
     private EquipmentRules() {
@@ -66,6 +67,7 @@ public final class EquipmentRules {
         add(kinds, "iron_horse_armor", HORSE_ARMOR);
         add(kinds, "golden_horse_armor", HORSE_ARMOR);
         add(kinds, "diamond_horse_armor", HORSE_ARMOR);
+        add(kinds, "fishing_rod", FISHING_ROD);
         return Map.copyOf(kinds);
     }
 

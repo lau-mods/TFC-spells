@@ -25,6 +25,18 @@
         },
         {
           "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": 30,
+              "options": [
+                "minecraft:sharpness",
+                "minecraft:unbreaking",
+                "minecraft:mending"
+              ],
+              "treasure": true
+            }
+          ],
           "name": "minecraft:iron_sword"
         }
       ],

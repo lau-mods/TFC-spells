@@ -1,33 +1,27 @@
 package net.claustra01.tfcspells.loot;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.Set;
 
 import javax.annotation.Nullable;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.mojang.serialization.JsonOps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.dries007.tfc.common.component.TFCComponents;
-import net.minecraft.core.component.DataComponentType;import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.RegistryOps;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctions;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 
 public final class StructureRewardConverter {
     private static final Set<DataComponentType<?>> HANDLED_COMPONENTS = Set.of(
@@ -56,26 +50,35 @@ public final class StructureRewardConverter {
     public static ObjectArrayList<ItemStack> convert(
             ObjectArrayList<ItemStack> loot,
             RewardTier tier,
-            RandomSource random,
-            MinecraftServer server,
-            ResourceKey<LootTable> table) {
+            LootContext context,
+            Map<ResourceLocation, LootItemFunction> enchantments) {
         ObjectArrayList<ItemStack> converted = new ObjectArrayList<>(loot.size());
         for (ItemStack stack : loot) {
-            if (stack.isEmpty() || isProtected(stack, server, table)) {
+            if (stack.isEmpty() || hasUnsupportedComponents(stack)) {
                 converted.add(stack);
                 continue;
+            }
+            EquipmentKind equipment = EquipmentRules.kind(stack.getItem());
+            LootItemFunction enchantment = null;
+            if (hasEnchantments(stack)) {
+                if (equipment != null) {
+                    enchantment = enchantments.get(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+                }
+                if (enchantment == null) {
+                    converted.add(stack);
+                    continue;
+                }
             }
             ItemStack fixed = FixedRewards.convert(stack);
             if (fixed != null) {
                 converted.addAll(split(fixed));
                 continue;
             }
-            EquipmentKind equipment = EquipmentRules.kind(stack.getItem());
             if (equipment != null) {
-                converted.addAll(convertEquipment(stack, equipment, tier, random, server, table));
+                converted.addAll(convertEquipment(stack, equipment, tier, context, enchantment));
                 continue;
             }
-            ItemStack resource = ResourceRewards.convert(stack, tier, random);
+            ItemStack resource = ResourceRewards.convert(stack, tier, context.getRandom());
             converted.addAll(resource == null ? List.of(stack) : split(resource));
         }
         return converted;
@@ -85,9 +88,9 @@ public final class StructureRewardConverter {
             ItemStack stack,
             EquipmentKind equipment,
             RewardTier tier,
-            RandomSource random,
-            MinecraftServer server,
-            ResourceKey<LootTable> table) {
+            LootContext context,
+            @Nullable LootItemFunction enchantment) {
+        RandomSource random = context.getRandom();
         boolean unfinished = equipment.hasUnfinishedShapes() && random.nextFloat() < 0.6666667F;
         Item output = equipmentOutput(unfinished ? equipment.unfinishedShapes() : equipment.finishedShapes(), tier, random);
         if (output == null) {
@@ -96,11 +99,8 @@ public final class StructureRewardConverter {
         ItemStack converted = new ItemStack(output, stack.getCount());
         if (!unfinished) {
             copyNameAndLore(stack, converted);
-            if (hasEnchantments(stack)) {
-                JsonObject source = LootProvenance.enchantSource(server, table, stack.getItem());
-                if (source != null) {
-                    converted = applyEnchantment(converted, stack, source, server, random);
-                }
+            if (enchantment != null) {
+                converted = enchantment.apply(converted, context);
             }
         }
         return split(converted);
@@ -122,17 +122,6 @@ public final class StructureRewardConverter {
         String shape = ResourceRewards.pick(shapes, random);
         String metal = ResourceRewards.pick(tier.equipmentMetals(), random);
         return RewardItems.get("tfc", "metal/" + shape + "/" + metal);
-    }
-
-    private static boolean isProtected(ItemStack stack, MinecraftServer server, ResourceKey<LootTable> table) {
-        if (hasUnsupportedComponents(stack)) {
-            return true;
-        }
-        if (!hasEnchantments(stack)) {
-            return false;
-        }
-        return EquipmentRules.kind(stack.getItem()) == null
-                || LootProvenance.enchantSource(server, table, stack.getItem()) == null;
     }
 
     public static boolean hasUnsupportedComponents(ItemStack stack) {
@@ -162,31 +151,6 @@ public final class StructureRewardConverter {
         if (lore != null) {
             target.set(DataComponents.LORE, lore);
         }
-    }
-
-    private static ItemStack applyEnchantment(
-            ItemStack stack,
-            ItemStack sourceStack,
-            JsonObject source,
-            MinecraftServer server,
-            RandomSource random) {
-        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, server.registryAccess());
-        Optional<LootItemFunction> function = LootItemFunctions.ROOT_CODEC.parse(ops, source).result();
-        if (function.isEmpty()) {
-            return stack;
-        }
-        LootParams params = new LootParams.Builder(server.overworld()).create(LootContextParamSets.EMPTY);
-        LootContext context = new LootContext.Builder(params).withOptionalRandomSource(random).create(Optional.empty());
-        ItemStack enchanted = function.get().apply(stack, context);
-        if (hasEnchantments(enchanted)) {
-            return enchanted;
-        }
-        ItemStack rerolled = function.get().apply(new ItemStack(sourceStack.getItem()), context);
-        ItemEnchantments enchantments = rerolled.get(DataComponents.ENCHANTMENTS);
-        if (enchantments != null && !enchantments.isEmpty()) {
-            enchanted.set(DataComponents.ENCHANTMENTS, enchantments);
-        }
-        return enchanted;
     }
 
     private static List<ItemStack> split(ItemStack stack) {

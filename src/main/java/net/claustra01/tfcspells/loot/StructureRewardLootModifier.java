@@ -1,23 +1,33 @@
 package net.claustra01.tfcspells.loot;
 
+import java.util.Map;
+
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctions;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.common.loot.LootModifier;
 
 public final class StructureRewardLootModifier extends LootModifier {
-    public static final MapCodec<StructureRewardLootModifier> CODEC = RecordCodecBuilder.mapCodec(
-            instance -> codecStart(instance).apply(instance, StructureRewardLootModifier::new));
+    public static final MapCodec<StructureRewardLootModifier> CODEC = RecordCodecBuilder.mapCodec(instance ->
+            codecStart(instance).and(Codec.unboundedMap(ResourceLocation.CODEC,
+                            Codec.unboundedMap(ResourceLocation.CODEC, LootItemFunctions.ROOT_CODEC))
+                    .optionalFieldOf("enchantments", Map.of()).forGetter(modifier -> modifier.enchantments))
+                    .apply(instance, StructureRewardLootModifier::new));
 
-    private StructureRewardLootModifier(LootItemCondition[] conditions) {
+    private final Map<ResourceLocation, Map<ResourceLocation, LootItemFunction>> enchantments;
+
+    private StructureRewardLootModifier(
+            LootItemCondition[] conditions, Map<ResourceLocation, Map<ResourceLocation, LootItemFunction>> enchantments) {
         super(conditions);
+        this.enchantments = Map.copyOf(enchantments);
     }
 
     @Override
@@ -26,12 +36,8 @@ public final class StructureRewardLootModifier extends LootModifier {
         if (tier == null) {
             return generatedLoot;
         }
-        ResourceKey<LootTable> table = StructureRewardCatalog.tableKey(context.getQueriedLootTableId());
-        if (table == null) {
-            return generatedLoot;
-        }
-        MinecraftServer server = context.getLevel().getServer();
-        return StructureRewardConverter.convert(generatedLoot, tier, context.getRandom(), server, table);
+        return StructureRewardConverter.convert(
+                generatedLoot, tier, context, enchantments.getOrDefault(context.getQueriedLootTableId(), Map.of()));
     }
 
     @Override
