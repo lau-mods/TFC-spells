@@ -12,7 +12,10 @@ import java.util.Set;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
+import io.redspace.ironsspellbooks.api.magic.SpellSelectionManager;
+import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.claustra01.tfcspells.loot.EquipmentKind;
 import net.claustra01.tfcspells.loot.EquipmentRules;
@@ -37,6 +40,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.Container;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.item.Item;
@@ -59,6 +63,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -627,7 +632,48 @@ public final class LootGameTests {
         unbreakable.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
         assertKept(helper, convert(helper, unbreakable, RewardTier.ORDINARY, mountainTower(), 72L), unbreakable,
                 "An unbreakable source stack must be kept as an unsupported component");
+        assertImbuedSwordRewards(helper);
         helper.succeed();
+    }
+
+    private static void assertImbuedSwordRewards(GameTestHelper helper) {
+        var table = lootTable("irons_spellbooks", "chests/battleground/burial_loot");
+        Map<Item, String> metals = Map.of(
+                Items.IRON_SWORD, "wrought_iron", Items.DIAMOND_SWORD, "steel", Items.NETHERITE_SWORD, "black_steel");
+        var level = helper.getLevel();
+        var player = FakePlayerFactory.get(level, new GameProfile(java.util.UUID.randomUUID(), "SpellLootTest"));
+        Set<Item> checked = new HashSet<>();
+        RandomSource random = RandomSource.create(0x57E4B1L);
+        for (int sample = 0; sample < 128 && checked.size() < metals.size(); sample++) {
+            for (ItemStack source : rollRaw(helper, table, random)) {
+                String metal = metals.get(source.getItem());
+                var spells = ISpellContainer.get(source);
+                if (metal == null || spells == null || spells.isEmpty() || !checked.add(source.getItem())) {
+                    continue;
+                }
+                var context = lootContext(helper, table, random);
+                var result = CommonHooks.modifyLoot(table.location(), new ObjectArrayList<>(List.of(source)), context);
+                helper.assertTrue(result.size() == 1 && result.getFirst().getCount() == source.getCount(),
+                        "An imbued sword must keep its count");
+                var output = result.getFirst();
+                helper.assertTrue(itemId(output).equals(tfc("metal/sword/" + metal)),
+                        "The imbued sword must use the fixed finished replacement for its vanilla item");
+                var saved = ItemStack.parse(level.registryAccess(), output.save(level.registryAccess())).orElseThrow();
+                helper.assertTrue(spells.equals(ISpellContainer.get(saved)),
+                        "The complete spell container must survive conversion and serialization");
+                player.setItemSlot(EquipmentSlot.MAINHAND, saved);
+                var selection = new SpellSelectionManager(player);
+                helper.assertTrue(spells.getSpellAtIndex(0).equals(selection.getSpellForSlot(SpellSelectionManager.MAINHAND, 0)),
+                        "Iron's must recognize the original spell as a cast option from the TFC sword");
+
+                ItemStack protectedSword = source.copy();
+                protectedSword.set(DataComponents.CUSTOM_DATA, CustomData.of(specialData()));
+                assertKept(helper, CommonHooks.modifyLoot(table.location(),
+                        new ObjectArrayList<>(List.of(protectedSword)), lootContext(helper, table, random)),
+                        protectedSword, "Additional unsupported data must still protect the sword");
+            }
+        }
+        helper.assertTrue(checked.equals(metals.keySet()), "Burial loot must exercise all three imbued swords");
     }
 
     @GameTest(template = TEMPLATE)

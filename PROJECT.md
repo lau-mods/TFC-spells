@@ -463,7 +463,7 @@ LootTableを通さず容器へ固定配置されたItemStackの一括変換は�
 | dangerous | `wrought_iron`、`steel`を各1/2とする。 | `wrought_iron`を使用する。 |
 | lategame | `steel`、`black_steel`を各1/2とする。 | `steel`を使用する。 |
 
-`copper`は銅、`bronze`は青銅、`bismuth_bronze`はビスマス青銅、`black_bronze`は黒青銅、`wrought_iron`は錬鉄、`steel`は鋼、`black_steel`は黒鋼を指す。赤鋼`red_steel`と青鋼`blue_steel`は候補に含めない。黒鋼を装備や加工途中品へ使用しない。
+`copper`は銅、`bronze`は青銅、`bismuth_bronze`はビスマス青銅、`black_bronze`は黒青銅、`wrought_iron`は錬鉄、`steel`は鋼、`black_steel`は黒鋼を指す。赤鋼`red_steel`と青鋼`blue_steel`は候補に含めない。黒鋼は通常の装備や加工途中品の抽選候補に含めない。呪文付きネザライト剣の固定置換には黒鋼を使用する。
 
 **戦利品変換の共通処理**
 
@@ -630,6 +630,10 @@ LootTableを通さず容器へ固定配置されたItemStackの一括変換は�
 
 Componentとエンチャントの処理には、Global Requirementsの同名節を適用する。額縁・防具立ての完成品限定処理はF-004で実装する。
 
+**呪文付き剣の固定置換**
+
+対象LootTableから出た鉄剣・ダイヤ剣・ネザライト剣で、`irons_spellbooks:spell_container` に呪文が入っている場合は、それぞれ `tfc:metal/sword/wrought_iron`・`tfc:metal/sword/steel`・`tfc:metal/sword/black_steel` へ固定置換する。報酬区分による金属・形状の抽選は省き、既存の呪文 Component と個数を維持する。通常エンチャントには元の関数による完成品の再抽選と出自不明時の保護を適用する。他の未対応 Component が付いている場合は元スタックを保持する。
+
 #### Acceptance Criteria
 
 ##### AC-F003-001: 対象となる容器と報酬経路
@@ -728,7 +732,7 @@ Action:
 
 Expected Result:
 
-Descriptionの全種類の対応表を満たす。途中品がある種類は途中品全体2/3・完成品全体1/3、分岐内は等確率、金属候補も該当区分の等確率とする。レギンスの途中品はunfinished_greavesとなる。途中品のないハサミ・盾・釣竿・指定馬鎧は完成品だけとし、黒鋼装備を出力しない。
+Descriptionの全種類の対応表を満たす。途中品がある種類は途中品全体2/3・完成品全体1/3、分岐内は等確率、金属候補も該当区分の等確率とする。レギンスの途中品はunfinished_greavesとなる。途中品のないハサミ・盾・釣竿・指定馬鎧は完成品だけとし、通常の装備抽選からは黒鋼装備を出力しない。
 
 ##### AC-F003-008: 特殊装備と未定義アイテムの保持
 
@@ -748,7 +752,7 @@ Expected Result:
 
 Preconditions:
 
-通常のバニラ装備、意味を維持する名前・Loreを持つ完成品への変換対象、Iron’sの呪文データなど未対応の特殊Componentを持つスタックを用意する。
+通常のバニラ装備、意味を維持する名前・Loreを持つ完成品への変換対象、Iron’sの呪文付き剣、未対応の特殊Componentを持つスタックを用意する。
 
 Action:
 
@@ -756,7 +760,7 @@ Action:
 
 Expected Result:
 
-変換時のdamage・attribute・tool性能は置換先の既定値を使用する。名前・Loreは意味を維持する完成品に限り引き継ぐ。未対応特殊Componentを持つ場合は元スタック全体を保持し、特殊データを削除して変換を強制しない。
+変換時のdamage・attribute・tool性能は置換先の既定値を使用する。名前・Loreは意味を維持する完成品に限り引き継ぐ。対象の呪文付き剣は固定先で呪文 Component を維持し、保存後も Iron’s の詠唱候補になる。未対応特殊Componentを持つ場合は元スタック全体を保持する。
 
 ##### AC-F003-010: エンチャントの出自と再抽選
 
@@ -892,7 +896,7 @@ Expected Result:
 
 ItemStackに付随するComponentについては、置換先の既定性能を使用する。元装備のdamage、属性、道具性能などを無条件にコピーしない。カスタム名とLoreは、置換後の完成品でも意味が維持される場合に限って引き継ぐ。
 
-Iron’sの呪文データなど、変換が対応していない特殊Componentを含む場合は、元スタック全体を保持する。特殊データを削除して変換を強制しない。通常のバニラ耐久値や既知のエンチャント処理は、以下の個別規則で扱う。
+未対応の特殊Componentを含む場合は、元スタック全体を保持する。呪文 Component の移植はF-003の呪文付き剣の固定置換に適用する。通常のバニラ耐久値や既知のエンチャント処理は、以下の個別規則で扱う。
 
 加工途中品にはエンチャントを付与しない。`ENCHANTMENTS`と`STORED_ENCHANTMENTS`を加工途中品へ移植しない。
 

@@ -8,6 +8,8 @@ import java.util.Set;
 
 import javax.annotation.Nullable;
 
+import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
+import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.dries007.tfc.common.component.TFCComponents;
 import net.minecraft.core.component.DataComponentType;
@@ -18,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -54,7 +57,13 @@ public final class StructureRewardConverter {
             Map<ResourceLocation, LootItemFunction> enchantments) {
         ObjectArrayList<ItemStack> converted = new ObjectArrayList<>(loot.size());
         for (ItemStack stack : loot) {
-            if (stack.isEmpty() || hasUnsupportedComponents(stack)) {
+            if (stack.isEmpty()) {
+                converted.add(stack);
+                continue;
+            }
+            ISpellContainer spells = ISpellContainer.get(stack);
+            String spellSwordMetal = spells == null || spells.isEmpty() ? null : spellSwordMetal(stack);
+            if (hasUnsupportedComponents(stack, spellSwordMetal != null)) {
                 converted.add(stack);
                 continue;
             }
@@ -68,6 +77,17 @@ public final class StructureRewardConverter {
                     converted.add(stack);
                     continue;
                 }
+            }
+            if (spellSwordMetal != null) {
+                Item output = RewardItems.get("tfc", "metal/sword/" + spellSwordMetal);
+                if (output == null) {
+                    converted.add(stack);
+                } else {
+                    ItemStack finished = finishEquipment(stack, output, context, enchantment);
+                    ISpellContainer.set(finished, spells);
+                    converted.addAll(split(finished));
+                }
+                continue;
             }
             ItemStack fixed = FixedRewards.convert(stack);
             if (fixed != null) {
@@ -84,6 +104,17 @@ public final class StructureRewardConverter {
         return converted;
     }
 
+    @Nullable
+    private static String spellSwordMetal(ItemStack stack) {
+        if (stack.is(Items.IRON_SWORD)) {
+            return "wrought_iron";
+        }
+        if (stack.is(Items.DIAMOND_SWORD)) {
+            return "steel";
+        }
+        return stack.is(Items.NETHERITE_SWORD) ? "black_steel" : null;
+    }
+
     private static List<ItemStack> convertEquipment(
             ItemStack stack,
             EquipmentKind equipment,
@@ -96,14 +127,15 @@ public final class StructureRewardConverter {
         if (output == null) {
             return List.of(stack);
         }
-        ItemStack converted = new ItemStack(output, stack.getCount());
-        if (!unfinished) {
-            copyNameAndLore(stack, converted);
-            if (enchantment != null) {
-                converted = enchantment.apply(converted, context);
-            }
-        }
-        return split(converted);
+        return split(unfinished ? new ItemStack(output, stack.getCount())
+                : finishEquipment(stack, output, context, enchantment));
+    }
+
+    private static ItemStack finishEquipment(
+            ItemStack source, Item output, LootContext context, @Nullable LootItemFunction enchantment) {
+        ItemStack finished = new ItemStack(output, source.getCount());
+        copyNameAndLore(source, finished);
+        return enchantment == null ? finished : enchantment.apply(finished, context);
     }
 
     public static ItemStack convertFinishedEquipment(
@@ -125,8 +157,13 @@ public final class StructureRewardConverter {
     }
 
     public static boolean hasUnsupportedComponents(ItemStack stack) {
+        return hasUnsupportedComponents(stack, false);
+    }
+
+    private static boolean hasUnsupportedComponents(ItemStack stack, boolean allowSpellContainer) {
         for (Entry<DataComponentType<?>, Optional<?>> entry : stack.getComponentsPatch().entrySet()) {
-            if (entry.getValue().isPresent() && !HANDLED_COMPONENTS.contains(entry.getKey())) {
+            if (entry.getValue().isPresent() && !HANDLED_COMPONENTS.contains(entry.getKey())
+                    && !(allowSpellContainer && entry.getKey() == ComponentRegistry.SPELL_CONTAINER.get())) {
                 return true;
             }
         }
